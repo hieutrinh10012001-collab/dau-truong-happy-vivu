@@ -279,6 +279,17 @@ class SoundEngine {
     this.tone(880, 0.18, 'triangle', 0.28, 0.08);
   }
 
+  countdownTick(num) {
+    const freq = num === 1 ? 660 : num === 2 ? 560 : 480;
+    this.tone(freq, 0.14, 'triangle', 0.34, 0, freq * 0.92);
+  }
+
+  countdownGo() {
+    this.tone(523.25, 0.12, 'triangle', 0.32, 0);
+    this.tone(783.99, 0.14, 'triangle', 0.34, 0.06);
+    this.tone(1046.5, 0.26, 'sine', 0.36, 0.12);
+  }
+
   roundWin() {
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
     notes.forEach((n, idx) => {

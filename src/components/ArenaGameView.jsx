@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   BookOpen,
   RotateCcw,
@@ -16,6 +16,7 @@ import CyberLiquidTubes from '../games/CyberLiquidTubes';
 import TetrisSprint from '../games/TetrisSprint';
 import UnblockMatrix from '../games/UnblockMatrix';
 import MemoryMatch from '../games/MemoryMatch';
+import RoundIntroOverlay from './RoundIntroOverlay';
 
 export default function ArenaGameView({
   isAdminPage = false,
@@ -35,7 +36,17 @@ export default function ArenaGameView({
   onSelectRound,
 }) {
   const [resetTrigger, setResetTrigger] = useState(0);
+  const [showIntro, setShowIntro] = useState(true);
   const round = ROUNDS_CONFIG[roundIndex] || ROUNDS_CONFIG[0];
+
+  // Trigger 3-2-1 Round Intro Card every time a new round begins
+  useEffect(() => {
+    setShowIntro(true);
+  }, [roundIndex]);
+
+  const handleIntroFinish = useCallback(() => {
+    setShowIntro(false);
+  }, []);
 
   const handleResetPuzzle = () => {
     sound.click();
@@ -269,7 +280,7 @@ export default function ArenaGameView({
             )}
           </div>
 
-          {round.key === 'jigsaw' && (
+          {!showIntro && round.key === 'jigsaw' && (
             <JigsawShift
               key={`jigsaw-${roundIndex}`}
               gridSize={roomSettings.jigsawGrid}
@@ -277,7 +288,7 @@ export default function ArenaGameView({
               onComplete={onMyComplete}
             />
           )}
-          {round.key === 'tubes' && (
+          {!showIntro && round.key === 'tubes' && (
             <CyberLiquidTubes
               key={`tubes-${roundIndex}`}
               onProgress={onMyProgress}
@@ -285,7 +296,7 @@ export default function ArenaGameView({
               resetTrigger={resetTrigger}
             />
           )}
-          {round.key === 'tetris' && (
+          {!showIntro && round.key === 'tetris' && (
             <TetrisSprint
               key={`tetris-${roundIndex}`}
               targetLines={roomSettings.tetrisTarget}
@@ -293,7 +304,7 @@ export default function ArenaGameView({
               onComplete={onMyComplete}
             />
           )}
-          {round.key === 'unblock' && (
+          {!showIntro && round.key === 'unblock' && (
             <UnblockMatrix
               key={`unblock-${roundIndex}`}
               onProgress={onMyProgress}
@@ -301,13 +312,18 @@ export default function ArenaGameView({
               resetTrigger={resetTrigger}
             />
           )}
-          {round.key === 'memory' && (
+          {!showIntro && round.key === 'memory' && (
             <MemoryMatch
               key={`memory-${roundIndex}`}
               pairCount={roomSettings.memoryPairs}
               onProgress={onMyProgress}
               onComplete={onMyComplete}
             />
+          )}
+          {showIntro && (
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem', fontWeight: 700 }}>
+              Đang chuẩn bị Vòng {round.id}: {round.name}...
+            </div>
           )}
         </section>
 
@@ -391,6 +407,16 @@ export default function ArenaGameView({
           )}
         </aside>
       </main>
+
+      {/* Round Info & Animated 3-2-1 Countdown Overlay */}
+      {showIntro && (
+        <RoundIntroOverlay
+          key={`intro-${round.id}`}
+          round={round}
+          quota={stats.quota}
+          onFinish={handleIntroFinish}
+        />
+      )}
     </div>
   );
 }

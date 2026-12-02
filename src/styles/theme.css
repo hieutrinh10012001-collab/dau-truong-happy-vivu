@@ -1245,3 +1245,135 @@ body {
   background: linear-gradient(180deg, #fef3c7 0%, #ffffff 100%);
 }
 
+/* ================= ROUND INTRO COUNTDOWN OVERLAY ================= */
+.round-intro-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(5, 12, 27, 0.84);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: introFadeIn 0.25s ease-out;
+}
+
+.round-intro-card {
+  width: 100%;
+  max-width: 540px;
+  padding: 28px 28px 26px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 42px rgba(255, 107, 26, 0.16);
+  animation: introCardPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.round-intro-title {
+  margin-top: 22px;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.round-intro-count-wrap {
+  position: relative;
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0 18px;
+}
+
+.round-intro-number {
+  font-size: 5.4rem;
+  font-weight: 900;
+  line-height: 1;
+  position: relative;
+  z-index: 2;
+  animation: countdownPop 0.82s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.round-intro-number.is-go {
+  font-size: 2.8rem;
+  letter-spacing: 0.04em;
+  animation: countdownGoPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.round-intro-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  opacity: 0;
+  z-index: 1;
+  animation: countdownRipple 0.88s ease-out;
+}
+
+.round-intro-info {
+  background: rgba(6, 15, 34, 0.84);
+  border: 1px solid rgba(110, 155, 225, 0.22);
+  border-radius: 14px;
+  padding: 15px 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.round-intro-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.round-intro-row strong {
+  color: #ffffff;
+}
+
+[data-theme='light'] .round-intro-backdrop {
+  background: rgba(236, 242, 252, 0.84);
+}
+[data-theme='light'] .round-intro-info {
+  background: #f4f7fc;
+  border-color: rgba(18, 43, 88, 0.14);
+}
+[data-theme='light'] .round-intro-row strong {
+  color: #0b1b3a;
+}
+
+@keyframes introFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes introCardPop {
+  from { opacity: 0; transform: scale(0.92) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes countdownPop {
+  0% { opacity: 0; transform: scale(1.75); }
+  25% { opacity: 1; transform: scale(0.95); }
+  45% { transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes countdownGoPop {
+  0% { opacity: 0; transform: scale(0.6); }
+  55% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes countdownRipple {
+  0% { opacity: 0.72; transform: scale(0.75); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+
+
