@@ -87,9 +87,17 @@ export default function App() {
   const [myPlayerId, setMyPlayerId] = useState('me');
   const [serverSnapshot, setServerSnapshot] = useState(null);
 
-  // Audio state
+  // Audio & Theme state
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.55);
+  const [musicEnabled, setMusicEnabled] = useState(true);
+  const [lightMode, setLightMode] = useState(() => {
+    try {
+      return localStorage.getItem('hv_theme') === 'light';
+    } catch {
+      return false;
+    }
+  });
 
   // Player Profile
   const [playerProfile, setPlayerProfile] = useState(() => {
@@ -306,11 +314,35 @@ export default function App() {
     [createMeEntry, playerProfile, roomSettings]
   );
 
-  // Sync audio engine
+  // Sync audio engine & unlock puzzle BGM cleanly on first user interaction
   useEffect(() => {
     sound.setMuted(muted);
     sound.setVolume(volume);
   }, [muted, volume]);
+
+  useEffect(() => {
+    sound.setMusicEnabled(musicEnabled);
+  }, [musicEnabled]);
+
+  useEffect(() => {
+    const unlock = () => sound.unlockFromGesture();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  // Sync Light/Dark Theme attribute on <html>
+  useEffect(() => {
+    document.documentElement.dataset.theme = lightMode ? 'light' : 'dark';
+    try {
+      localStorage.setItem('hv_theme', lightMode ? 'light' : 'dark');
+    } catch {
+      // ignore
+    }
+  }, [lightMode]);
 
   // Compute round quota scaled sensibly to room size
   const currentQuota = useMemo(() => {
@@ -935,14 +967,28 @@ export default function App() {
           />
         )}
 
-        {/* Audio Dock */}
+        {/* Audio, Puzzle Music & Light/Dark Theme Dock */}
         <AudioDock
           muted={muted}
           volume={volume}
+          musicEnabled={musicEnabled}
+          lightMode={lightMode}
           onToggleMute={() => setMuted((m) => !m)}
           onVolumeChange={(v) => {
             setVolume(v);
             if (v > 0 && muted) setMuted(false);
+          }}
+          onToggleMusic={() => {
+            sound.click();
+            setMusicEnabled((on) => {
+              const next = !on;
+              if (next && muted) setMuted(false);
+              return next;
+            });
+          }}
+          onToggleLightMode={() => {
+            sound.click();
+            setLightMode((l) => !l);
           }}
         />
 

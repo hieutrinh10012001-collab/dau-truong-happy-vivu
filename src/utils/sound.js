@@ -1,9 +1,14 @@
-// Procedural Web Audio API sound effects engine for Đấu Trường Happy Vivu
+// Procedural Web Audio API sound effects & chill puzzle BGM engine for Đấu Trường Happy Vivu
 class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
     this.volume = 0.55;
+    this.musicEnabled = true;
+    this.bgmTimer = null;
+    this.bgmStep = 0;
+    this.bgmGain = null;
+    this.userUnlocked = false;
   }
 
   ensureContext() {
@@ -16,15 +21,179 @@ class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.ctx && !this.bgmGain) {
+      this.bgmGain = this.ctx.createGain();
+      this.bgmGain.connect(this.ctx.destination);
+      this.updateBgmGain();
+    }
     return this.ctx;
+  }
+
+  unlockFromGesture() {
+    this.userUnlocked = true;
+    const ctx = this.ensureContext();
+    if (ctx && this.musicEnabled && !this.muted && !this.bgmTimer) {
+      this.startBgmLoop();
+    }
+  }
+
+  updateBgmGain() {
+    if (!this.bgmGain || !this.ctx) return;
+    const target = this.muted || !this.musicEnabled ? 0.0001 : Math.max(0.001, this.volume * 0.22);
+    this.bgmGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.08);
   }
 
   setMuted(muted) {
     this.muted = muted;
+    this.updateBgmGain();
+    if (!muted && this.musicEnabled && this.userUnlocked && !this.bgmTimer) {
+      this.startBgmLoop();
+    }
   }
 
   setVolume(vol) {
     this.volume = Math.max(0, Math.min(1, vol));
+    this.updateBgmGain();
+  }
+
+  setMusicEnabled(enabled) {
+    this.musicEnabled = enabled;
+    this.updateBgmGain();
+    if (enabled) {
+      this.userUnlocked = true;
+      this.ensureContext();
+      if (!this.bgmTimer) this.startBgmLoop();
+    } else {
+      this.stopBgmLoop();
+    }
+  }
+
+  // Soft, catchy marimba + warm pad puzzle soundtrack (C major / A minor pentatonic loop, 108 BPM)
+  startBgmLoop() {
+    if (this.bgmTimer) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    // 16-step melody (frequencies in Hz, null = rest)
+    const melody = [
+      523.25, null, 659.25, 783.99,
+      659.25, null, 587.33, 523.25,
+      440.00, null, 523.25, 659.25,
+      587.33, null, 493.88, null,
+      523.25, null, 659.25, 880.00,
+      783.99, null, 659.25, 587.33,
+      523.25, 587.33, 659.25, null,
+      523.25, null, null, null,
+    ];
+
+    // Warm root bass every 4 steps (C3 -> G2 -> A2 -> F2 -> C3 -> G2 -> F2 -> G2)
+    const bassLine = [130.81, 98.0, 110.0, 87.31, 130.81, 98.0, 87.31, 98.0];
+    // Gentle chord pads every 8 steps
+    const pads = [
+      [261.63, 329.63, 392.0], // Cmaj
+      [220.0, 261.63, 329.63], // Am
+      [174.61, 220.0, 261.63], // Fmaj
+      [196.0, 246.94, 293.66], // Gmaj
+    ];
+
+    const stepMs = 265; // ~113 BPM 8th-note puzzle groove
+
+    const playStep = () => {
+      if (!this.musicEnabled || this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const idx = this.bgmStep % melody.length;
+
+      // 1. Marimba/Kalimba pluck melody
+      const noteFreq = melody[idx];
+      if (noteFreq) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(noteFreq, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.38, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(g);
+        g.connect(this.bgmGain);
+        osc.start(now);
+        osc.stop(now + 0.36);
+
+        // Soft bell overtone
+        const ov = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        ov.type = 'triangle';
+        ov.frequency.setValueAtTime(noteFreq * 2, now);
+        og.gain.setValueAtTime(0.001, now);
+        og.gain.linearRampToValueAtTime(0.09, now + 0.01);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        ov.connect(og);
+        og.connect(this.bgmGain);
+        ov.start(now);
+        ov.stop(now + 0.18);
+      }
+
+      // 2. Soft warm bass pulse every 4 steps
+      if (idx % 4 === 0) {
+        const bFreq = bassLine[Math.floor(idx / 4) % bassLine.length];
+        const bOsc = this.ctx.createOscillator();
+        const bGain = this.ctx.createGain();
+        bOsc.type = 'triangle';
+        bOsc.frequency.setValueAtTime(bFreq, now);
+        bGain.gain.setValueAtTime(0.001, now);
+        bGain.gain.linearRampToValueAtTime(0.32, now + 0.03);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        bOsc.connect(bGain);
+        bGain.connect(this.bgmGain);
+        bOsc.start(now);
+        bOsc.stop(now + 0.88);
+      }
+
+      // 3. Ethereal synth pad chord every 8 steps
+      if (idx % 8 === 0) {
+        const chord = pads[Math.floor(idx / 8) % pads.length];
+        chord.forEach((f) => {
+          const pOsc = this.ctx.createOscillator();
+          const pGain = this.ctx.createGain();
+          pOsc.type = 'sine';
+          pOsc.frequency.setValueAtTime(f, now);
+          pGain.gain.setValueAtTime(0.001, now);
+          pGain.gain.linearRampToValueAtTime(0.08, now + 0.35);
+          pGain.gain.exponentialRampToValueAtTime(0.001, now + 2.05);
+          pOsc.connect(pGain);
+          pGain.connect(this.bgmGain);
+          pOsc.start(now);
+          pOsc.stop(now + 2.1);
+        });
+      }
+
+      // 4. Subtle puzzle tick on off-beats
+      if (idx % 2 === 1) {
+        const tickOsc = this.ctx.createOscillator();
+        const tickG = this.ctx.createGain();
+        tickOsc.type = 'triangle';
+        tickOsc.frequency.setValueAtTime(1450, now);
+        tickOsc.frequency.exponentialRampToValueAtTime(620, now + 0.03);
+        tickG.gain.setValueAtTime(0.001, now);
+        tickG.gain.linearRampToValueAtTime(0.055, now + 0.005);
+        tickG.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        tickOsc.connect(tickG);
+        tickG.connect(this.bgmGain);
+        tickOsc.start(now);
+        tickOsc.stop(now + 0.05);
+      }
+
+      this.bgmStep = (this.bgmStep + 1) % melody.length;
+    };
+
+    playStep();
+    this.bgmTimer = setInterval(playStep, stepMs);
+  }
+
+  stopBgmLoop() {
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
   }
 
   tone(freq, duration = 0.12, type = 'sine', gainMult = 0.3, delay = 0, slideTo = null) {

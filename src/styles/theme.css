@@ -717,7 +717,7 @@ body {
   box-shadow: 0 0 10px rgba(255, 138, 61, 0.85);
 }
 
-/* ================= AUDIO BAR ================= */
+/* ================= AUDIO & THEME DOCK ================= */
 .audio-dock {
   position: fixed;
   right: 16px;
@@ -725,13 +725,65 @@ body {
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 14px;
+  gap: 8px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: rgba(8, 19, 41, 0.92);
   border: 1px solid rgba(255, 138, 61, 0.35);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
+}
+
+.dock-icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 999px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.dock-icon-btn:hover {
+  background: rgba(255, 138, 61, 0.14);
+}
+
+.dock-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(142, 163, 197, 0.25);
+}
+
+.dock-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(142, 163, 197, 0.24);
+  background: rgba(17, 36, 72, 0.72);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+.dock-chip-btn:hover {
+  border-color: rgba(255, 138, 61, 0.6);
+  color: #fff;
+}
+.dock-chip-btn.active-music {
+  background: rgba(255, 107, 26, 0.22);
+  border-color: rgba(255, 138, 61, 0.65);
+  color: #ffb067;
+}
+.dock-chip-btn.active-light {
+  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(14, 165, 233, 0.55);
+  color: #0369a1;
 }
 
 /* ================= ROUND 2: LIQUID TUBES ================= */
@@ -1006,4 +1058,179 @@ body {
   .memory-grid {
     gap: 5px;
   }
+  .audio-dock {
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+    padding: 5px 9px;
+  }
 }
+
+/* ================= LIGHT THEME (NỀN SÁNG CAM - NAVY) ================= */
+[data-theme='light'] {
+  --text-primary: #0b1b3a;
+  --text-secondary: #33486e;
+  --text-muted: #5a7096;
+
+  --panel-bg: rgba(255, 255, 255, 0.92);
+  --panel-bg-strong: rgba(255, 255, 255, 0.97);
+  --panel-border: rgba(255, 107, 26, 0.28);
+  --panel-border-navy: rgba(18, 43, 88, 0.14);
+  --shadow-navy: 0 14px 36px rgba(15, 35, 75, 0.11);
+}
+
+[data-theme='light'] body {
+  background:
+    radial-gradient(ellipse 68% 55% at 12% 14%, rgba(255, 107, 26, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 88% 84%, rgba(56, 189, 248, 0.13) 0%, transparent 62%),
+    linear-gradient(155deg, #f6f8fd 0%, #edf2fa 52%, #f8f4ef 100%);
+  color: var(--text-primary);
+}
+
+[data-theme='light'] .arena-bg-grid {
+  background-image: radial-gradient(rgba(15, 35, 75, 0.10) 1px, transparent 1px);
+}
+
+[data-theme='light'] .glass-panel {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(18, 43, 88, 0.13);
+}
+
+[data-theme='light'] .glass-panel-orange {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.97), rgba(255, 248, 242, 0.95));
+  border-color: rgba(255, 107, 26, 0.30);
+  box-shadow: 0 16px 40px rgba(15, 35, 75, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Convert white Happy Vivu PNG logo into crisp Deep Navy on Light Mode */
+[data-theme='light'] .brand-logo-img,
+[data-theme='light'] img[src*='happy-vivu-mark.png'] {
+  filter: brightness(0) saturate(100%) invert(12%) sepia(42%) saturate(2100%) hue-rotate(202deg) brightness(92%) contrast(98%)
+    drop-shadow(0 2px 10px rgba(255, 107, 26, 0.25)) !important;
+}
+
+[data-theme='light'] .brand-title {
+  background: linear-gradient(90deg, #0b1f47 10%, #ea580c 72%, #ff6b1a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme='light'] .pin-input-big {
+  background: #f8fafd;
+  border-color: rgba(255, 107, 26, 0.45);
+  color: #ea580c;
+}
+
+[data-theme='light'] .mode-tabs {
+  background: #e9eff8;
+  border-color: rgba(18, 43, 88, 0.12);
+}
+
+[data-theme='light'] .mode-tab.active {
+  background: linear-gradient(135deg, #ff7b24, #0f2957);
+  color: #ffffff;
+}
+
+[data-theme='light'] .profile-card-mini,
+[data-theme='light'] .stat-mini-box,
+[data-theme='light'] .round-card,
+[data-theme='light'] .lb-row,
+[data-theme='light'] .participant-pill {
+  background: #f4f7fc;
+  border-color: rgba(18, 43, 88, 0.12);
+  color: #0b1b3a;
+}
+
+[data-theme='light'] .round-card.active {
+  background: linear-gradient(135deg, rgba(255, 107, 26, 0.12), rgba(235, 243, 255, 0.95));
+  border-color: #ff6b1a;
+}
+
+[data-theme='light'] .round-card strong,
+[data-theme='light'] .round-card div {
+  color: #0b1b3a;
+}
+
+[data-theme='light'] .hv-input {
+  background: #ffffff;
+  border-color: rgba(18, 43, 88, 0.2);
+  color: #0b1b3a;
+}
+
+[data-theme='light'] .btn-navy {
+  background: #e6eef9;
+  border-color: rgba(18, 43, 88, 0.18);
+  color: #0b1b3a;
+}
+[data-theme='light'] .btn-navy:hover:not(:disabled) {
+  background: #d7e4f7;
+  border-color: rgba(255, 107, 26, 0.5);
+}
+
+[data-theme='light'] .btn-ghost {
+  background: rgba(15, 35, 75, 0.06);
+  border-color: rgba(15, 35, 75, 0.14);
+  color: #33486e;
+}
+[data-theme='light'] .btn-ghost:hover:not(:disabled) {
+  background: rgba(15, 35, 75, 0.12);
+  color: #0b1b3a;
+}
+
+[data-theme='light'] .guest-warning {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+[data-theme='light'] .arena-topbar {
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom-color: rgba(255, 107, 26, 0.25);
+  color: #0b1b3a;
+}
+
+[data-theme='light'] .timer-pill {
+  background: #0e2247;
+  color: #ffb067;
+}
+
+[data-theme='light'] .game-stage-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 245, 253, 0.96) 100%);
+  border-color: rgba(255, 107, 26, 0.28);
+}
+
+[data-theme='light'] .audio-dock {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(255, 107, 26, 0.35);
+  box-shadow: 0 8px 24px rgba(15, 35, 75, 0.16);
+}
+
+[data-theme='light'] .dock-chip-btn {
+  background: #eef3fb;
+  border-color: rgba(18, 43, 88, 0.16);
+  color: #1e3a68;
+}
+[data-theme='light'] .dock-chip-btn:hover {
+  color: #0b1b3a;
+}
+[data-theme='light'] .dock-chip-btn.active-music {
+  background: rgba(255, 107, 26, 0.15);
+  border-color: rgba(255, 107, 26, 0.55);
+  color: #c2410c;
+}
+
+[data-theme='light'] .podium-card.first,
+[data-theme='light'] .podium-card.second,
+[data-theme='light'] .podium-card.third {
+  color: #0b1b3a;
+}
+[data-theme='light'] .podium-card.second {
+  background: linear-gradient(180deg, #f1f5f9 0%, #ffffff 100%);
+}
+[data-theme='light'] .podium-card.third {
+  background: linear-gradient(180deg, #fff3e8 0%, #ffffff 100%);
+}
+[data-theme='light'] .podium-card.first {
+  background: linear-gradient(180deg, #fef3c7 0%, #ffffff 100%);
+}
+
