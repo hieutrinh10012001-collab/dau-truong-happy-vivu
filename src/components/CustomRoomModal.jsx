@@ -65,17 +65,17 @@ export default function CustomRoomModal({ initialSettings, onClose, onCreate }) 
           </div>
 
           <div>
-            <label className="field-label">VÒNG 1 (JIGSAW SHIFT) — LƯỚI MẢNH GHÉP</label>
+            <label className="field-label">VÒNG 1 (MEMORY MATCH) — BẢNG THẺ</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {[
-                { size: 8, label: '8×8 (64 mảnh — Tiêu chuẩn)' },
-                { size: 10, label: '10×10 (100 mảnh — Siêu khó)' },
+                { pairs: 12, label: '6×4 (12 cặp — Nhanh)' },
+                { pairs: 20, label: '8×5 (20 cặp — Chuẩn giải đấu)' },
               ].map((opt) => (
                 <button
-                  key={opt.size}
+                  key={opt.pairs}
                   type="button"
-                  className={`btn btn-sm ${settings.jigsawGrid === opt.size ? 'btn-orange' : 'btn-navy'}`}
-                  onClick={() => setSettings((s) => ({ ...s, jigsawGrid: opt.size }))}
+                  className={`btn btn-sm ${settings.memoryPairs === opt.pairs ? 'btn-orange' : 'btn-navy'}`}
+                  onClick={() => setSettings((s) => ({ ...s, memoryPairs: opt.pairs }))}
                 >
                   {opt.label}
                 </button>
@@ -100,17 +100,17 @@ export default function CustomRoomModal({ initialSettings, onClose, onCreate }) 
           </div>
 
           <div>
-            <label className="field-label">VÒNG 5 (MEMORY MATCH) — BẢNG THẺ</label>
+            <label className="field-label">VÒNG 5 (JIGSAW SHIFT) — LƯỚI MẢNH GHÉP</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {[
-                { pairs: 12, label: '6×4 (12 cặp — Nhanh)' },
-                { pairs: 20, label: '8×5 (20 cặp — Chuẩn giải đấu)' },
+                { size: 8, label: '8×8 (64 mảnh — Tiêu chuẩn)' },
+                { size: 10, label: '10×10 (100 mảnh — Siêu khó)' },
               ].map((opt) => (
                 <button
-                  key={opt.pairs}
+                  key={opt.size}
                   type="button"
-                  className={`btn btn-sm ${settings.memoryPairs === opt.pairs ? 'btn-orange' : 'btn-navy'}`}
-                  onClick={() => setSettings((s) => ({ ...s, memoryPairs: opt.pairs }))}
+                  className={`btn btn-sm ${settings.jigsawGrid === opt.size ? 'btn-orange' : 'btn-navy'}`}
+                  onClick={() => setSettings((s) => ({ ...s, jigsawGrid: opt.size }))}
                 >
                   {opt.label}
                 </button>

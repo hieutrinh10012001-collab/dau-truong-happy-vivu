@@ -29,11 +29,11 @@ const io = new Server(server, {
 });
 
 const ROUNDS_META = [
-  { id: 1, key: 'jigsaw', name: 'Jigsaw Shift', defaultQuota: 50 },
+  { id: 1, key: 'memory', name: 'Memory Match', defaultQuota: 50 },
   { id: 2, key: 'tubes', name: 'Cyber Liquid Tubes', defaultQuota: 25 },
   { id: 3, key: 'tetris', name: 'Tetris Sprint', defaultQuota: 15 },
   { id: 4, key: 'unblock', name: 'Unblock Matrix', defaultQuota: 10 },
-  { id: 5, key: 'memory', name: 'Memory Match', defaultQuota: 5 },
+  { id: 5, key: 'jigsaw', name: 'Jigsaw Shift', defaultQuota: 5 },
 ];
 
 const BOT_NAMES = [
