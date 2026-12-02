@@ -68,8 +68,8 @@ export default function CustomRoomModal({ initialSettings, onClose, onCreate }) 
             <label className="field-label">VÒNG 1 (JIGSAW SHIFT) — LƯỚI MẢNH GHÉP</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {[
-                { size: 4, label: '4×4 (16 mảnh — Nhanh)' },
-                { size: 5, label: '5×5 (25 mảnh — Chiến Binh)' },
+                { size: 8, label: '8×8 (64 mảnh — Tiêu chuẩn)' },
+                { size: 10, label: '10×10 (100 mảnh — Siêu khó)' },
               ].map((opt) => (
                 <button
                   key={opt.size}

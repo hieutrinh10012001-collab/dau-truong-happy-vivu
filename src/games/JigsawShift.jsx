@@ -1,6 +1,19 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Eye, EyeOff, Shuffle, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { Eye, EyeOff, Shuffle, MapPin, Layers } from 'lucide-react';
 import { sound } from '../utils/sound';
+
+const LANDMARK_NAMES = [
+  'Vịnh Hạ Long',
+  'Phố Cổ Hội An',
+  'Cầu Vàng Đà Nẵng',
+  'Ruộng bậc thang Sa Pa',
+  'Tràng An Ninh Bình',
+  'TP. Hồ Chí Minh',
+  'Hà Nội Cổ Kính',
+  'Đà Lạt Mộng Mơ',
+  'Phú Quốc Biển Xanh',
+  'Cố Đô Huế',
+];
 
 // Draw a classic interlocking jigsaw piece path on a 2D canvas context
 function traceJigsawPath(ctx, ox, oy, cell, edges) {
@@ -14,7 +27,7 @@ function traceJigsawPath(ctx, ox, oy, cell, edges) {
   if (top === 0) {
     ctx.lineTo(ox + cell, oy);
   } else {
-    const dir = -top; // +1 tab protrudes outward (up = -y)
+    const dir = -top;
     ctx.lineTo(ox + cell * 0.35, oy);
     ctx.bezierCurveTo(
       ox + cell * 0.32, oy + dir * tab * 0.9,
@@ -33,7 +46,7 @@ function traceJigsawPath(ctx, ox, oy, cell, edges) {
   if (right === 0) {
     ctx.lineTo(ox + cell, oy + cell);
   } else {
-    const dir = right; // +1 protrudes right (+x)
+    const dir = right;
     ctx.lineTo(ox + cell, oy + cell * 0.35);
     ctx.bezierCurveTo(
       ox + cell + dir * tab * 0.9, oy + cell * 0.32,
@@ -52,7 +65,7 @@ function traceJigsawPath(ctx, ox, oy, cell, edges) {
   if (bottom === 0) {
     ctx.lineTo(ox, oy + cell);
   } else {
-    const dir = bottom; // +1 protrudes down (+y)
+    const dir = bottom;
     ctx.lineTo(ox + cell * 0.65, oy + cell);
     ctx.bezierCurveTo(
       ox + cell * 0.68, oy + cell + dir * tab * 0.9,
@@ -71,7 +84,7 @@ function traceJigsawPath(ctx, ox, oy, cell, edges) {
   if (left === 0) {
     ctx.lineTo(ox, oy);
   } else {
-    const dir = -left; // +1 protrudes left (-x)
+    const dir = -left;
     ctx.lineTo(ox, oy + cell * 0.65);
     ctx.bezierCurveTo(
       ox + dir * tab * 0.9, oy + cell * 0.68,
@@ -90,8 +103,6 @@ function traceJigsawPath(ctx, ox, oy, cell, edges) {
 }
 
 function buildEdgeMap(grid) {
-  // hEdges[r][c] is edge between (r-1,c) and (r,c)
-  // vEdges[r][c] is edge between (r,c-1) and (r,c)
   const hEdges = Array.from({ length: grid + 1 }, (_, r) =>
     Array.from({ length: grid }, () => (r === 0 || r === grid ? 0 : Math.random() < 0.5 ? 1 : -1))
   );
@@ -118,39 +129,100 @@ function buildEdgeMap(grid) {
   return pieces;
 }
 
-export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
+function clampClusterToBoard(clusterEntries, dx, dy, boardPx, cellPx) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const item of clusterEntries) {
+    const nx = item.x + dx;
+    const ny = item.y + dy;
+    if (nx < minX) minX = nx;
+    if (ny < minY) minY = ny;
+    if (nx + cellPx > maxX) maxX = nx + cellPx;
+    if (ny + cellPx > maxY) maxY = ny + cellPx;
+  }
+
+  let adjX = dx;
+  let adjY = dy;
+  if (minX < 0) adjX -= minX;
+  else if (maxX > boardPx) adjX -= maxX - boardPx;
+
+  if (minY < 0) adjY -= minY;
+  else if (maxY > boardPx) adjY -= maxY - boardPx;
+
+  return { dx: adjX, dy: adjY };
+}
+
+export default function JigsawShift({
+  gridSize = 8,
+  imageIndex,
+  imageName,
+  onProgress,
+  onComplete,
+}) {
+  const [resolvedIdx] = useState(() =>
+    typeof imageIndex === 'number' ? imageIndex : Math.floor(Math.random() * LANDMARK_NAMES.length)
+  );
+  const effectiveIdx = typeof imageIndex === 'number' ? imageIndex : resolvedIdx;
+  const landmarkLabel = imageName || LANDMARK_NAMES[effectiveIdx % LANDMARK_NAMES.length] || 'Việt Nam';
+
   const [pieces, setPieces] = useState([]);
   const [trayOrder, setTrayOrder] = useState([]);
-  const [placedIds, setPlacedIds] = useState(new Set());
-  const [selectedId, setSelectedId] = useState(null);
-  const [wrongSlot, setWrongSlot] = useState(null);
+  // boardPieces: { [pieceId]: { id, x, y, groupId, z } }
+  const [boardPieces, setBoardPieces] = useState({});
+  const [selectedTrayId, setSelectedTrayId] = useState(null);
+  const [hoveredTrayId, setHoveredTrayId] = useState(null);
+  const [hoveredGroupId, setHoveredGroupId] = useState(null);
+  const [flashGroupId, setFlashGroupId] = useState(null);
   const [showGhost, setShowGhost] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState('');
   const [loading, setLoading] = useState(true);
-  const [dragging, setDragging] = useState(null); // { id, x, y }
-  const [hoverSlot, setHoverSlot] = useState(null);
+
+  // Drag state: either dragging from tray or dragging a placed piece/cluster on board
+  // { source: 'tray', pieceId, clientX, clientY }
+  // OR { source: 'board', groupId, anchorPieceId, startClientX, startClientY, dx, dy }
+  const [drag, setDrag] = useState(null);
 
   const boardRef = useRef(null);
+  const trayRef = useRef(null);
+  const zCounterRef = useRef(10);
   const completedRef = useRef(false);
 
-  const boardPx = 360;
+  const boardPx = 440;
   const cellPx = boardPx / gridSize;
-  const padPx = Math.round(cellPx * 0.28);
+  const padPx = Math.round(cellPx * 0.27);
+  const totalPieces = gridSize * gridSize;
 
+  const pieceById = useMemo(() => {
+    const map = {};
+    for (const p of pieces) map[p.id] = p;
+    return map;
+  }, [pieces]);
+
+  // Slice Vietnam landmark photo into interlocking jigsaw pieces on offscreen canvas
   useEffect(() => {
     completedRef.current = false;
     setLoading(true);
-    setPlacedIds(new Set());
-    setSelectedId(null);
+    setBoardPieces({});
+    setSelectedTrayId(null);
+    setHoveredGroupId(null);
+    setHoveredTrayId(null);
+    setDrag(null);
+    zCounterRef.current = 10;
 
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = '/assets/jigsaw-travel-1.jpg';
+    let cancelled = false;
+    const primaryUrl = `/api/jigsaw-image/${effectiveIdx}`;
+    const fallbackUrl = '/assets/jigsaw-travel-1.jpg';
 
-    const generatePiecesFromSource = (sourceCanvas) => {
+    const sliceFromCanvas = (sourceCanvas, usedUrl) => {
+      if (cancelled) return;
       const specs = buildEdgeMap(gridSize);
+      const full = Math.ceil(cellPx + padPx * 2);
+
       const rendered = specs.map((spec) => {
         const cnv = document.createElement('canvas');
-        const full = cellPx + padPx * 2;
         cnv.width = full;
         cnv.height = full;
         const ctx = cnv.getContext('2d');
@@ -167,11 +239,11 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
         );
         ctx.restore();
 
-        // Crisp bevel stroke
+        // Crisp subtle edge highlight so pieces stand out clearly on navy
         ctx.save();
         traceJigsawPath(ctx, padPx, padPx, cellPx, spec.edges);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.lineWidth = 1.25;
         ctx.stroke();
         ctx.restore();
 
@@ -181,110 +253,314 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
         };
       });
 
-      // Shuffle tray order
       const ids = rendered.map((p) => p.id);
       for (let i = ids.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [ids[i], ids[j]] = [ids[j], ids[i]];
       }
 
+      setPreviewUrl(usedUrl);
       setPieces(rendered);
       setTrayOrder(ids);
       setLoading(false);
     };
 
-    img.onload = () => {
-      const off = document.createElement('canvas');
-      off.width = boardPx;
-      off.height = boardPx;
-      const ctx = off.getContext('2d');
-      // Center-crop square
-      const side = Math.min(img.width, img.height);
-      const sx = (img.width - side) / 2;
-      const sy = (img.height - side) / 2;
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, boardPx, boardPx);
-      generatePiecesFromSource(off);
-    };
-
-    img.onerror = () => {
-      // Fallback vibrant Happy Vivu travel sunset canvas
-      const off = document.createElement('canvas');
-      off.width = boardPx;
-      off.height = boardPx;
-      const ctx = off.getContext('2d');
-      const grad = ctx.createLinearGradient(0, 0, boardPx, boardPx);
-      grad.addColorStop(0, '#0a1e47');
-      grad.addColorStop(0.5, '#ff6b1a');
-      grad.addColorStop(1, '#fbbf24');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, boardPx, boardPx);
-      generatePiecesFromSource(off);
-    };
-  }, [gridSize, boardPx, cellPx, padPx]);
-
-  const attemptPlace = useCallback(
-    (pieceId, targetRow, targetCol) => {
-      if (pieceId == null) return;
-      const piece = pieces.find((p) => p.id === pieceId);
-      if (!piece || placedIds.has(pieceId)) return;
-
-      if (piece.row === targetRow && piece.col === targetCol) {
-        sound.snap();
-        const next = new Set(placedIds);
-        next.add(pieceId);
-        setPlacedIds(next);
-        setSelectedId(null);
-
-        const pct = Math.round((next.size / pieces.length) * 100);
-        onProgress(pct);
-
-        if (next.size === pieces.length && !completedRef.current) {
-          completedRef.current = true;
-          sound.roundWin();
-          setTimeout(() => onComplete(), 450);
+    const loadImg = (url, isFallback = false) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const off = document.createElement('canvas');
+        off.width = boardPx;
+        off.height = boardPx;
+        const ctx = off.getContext('2d');
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, boardPx, boardPx);
+        sliceFromCanvas(off, url);
+      };
+      img.onerror = () => {
+        if (!isFallback) {
+          loadImg(fallbackUrl, true);
+        } else {
+          // Last-resort colorful gradient fallback
+          const off = document.createElement('canvas');
+          off.width = boardPx;
+          off.height = boardPx;
+          const ctx = off.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, boardPx, boardPx);
+          grad.addColorStop(0, '#0a1e47');
+          grad.addColorStop(0.5, '#ff6b1a');
+          grad.addColorStop(1, '#fbbf24');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, boardPx, boardPx);
+          sliceFromCanvas(off, '');
         }
-      } else {
-        sound.error();
-        setWrongSlot(`${targetRow}-${targetCol}`);
-        setTimeout(() => setWrongSlot(null), 320);
+      };
+      img.src = url;
+    };
+
+    loadImg(primaryUrl, false);
+    return () => {
+      cancelled = true;
+    };
+  }, [gridSize, effectiveIdx, boardPx, cellPx, padPx]);
+
+  // Compute progress & win state whenever boardPieces updates
+  const evaluateProgress = useCallback(
+    (nextBoard) => {
+      const placed = Object.values(nextBoard);
+      if (placed.length === 0) {
+        onProgress(0);
+        return;
+      }
+      const uniqueGroups = new Set(placed.map((p) => p.groupId));
+      const merges = Math.max(0, placed.length - uniqueGroups.size);
+      // Small credit for placing pieces + main weight for interlocking merges
+      const mergePct = (merges / Math.max(1, totalPieces - 1)) * 92;
+      const placePct = (placed.length / totalPieces) * 8;
+      const isWon = placed.length === totalPieces && uniqueGroups.size === 1;
+      const pct = isWon ? 100 : Math.min(99, Math.round(mergePct + placePct));
+      onProgress(pct);
+
+      if (isWon && !completedRef.current) {
+        completedRef.current = true;
+        sound.roundWin();
+        setTimeout(() => onComplete(), 520);
       }
     },
-    [pieces, placedIds, onProgress, onComplete]
+    [totalPieces, onProgress, onComplete]
   );
 
-  // Pointer drag handlers
-  useEffect(() => {
-    if (!dragging) return;
-
-    const getSlotUnderPoint = (clientX, clientY) => {
-      const el = boardRef.current;
-      if (!el) return null;
-      const rect = el.getBoundingClientRect();
-      if (
-        clientX < rect.left ||
-        clientX > rect.right ||
-        clientY < rect.top ||
-        clientY > rect.bottom
-      ) {
-        return null;
+  // Snap & merge an active cluster against board edges AND adjacent jigsaw neighbors
+  const commitClusterAndSnap = useCallback(
+    (baseBoard, activeGroupId) => {
+      const next = {};
+      for (const [k, v] of Object.entries(baseBoard)) {
+        next[k] = { ...v };
       }
-      const c = Math.min(gridSize - 1, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * gridSize)));
-      const r = Math.min(gridSize - 1, Math.max(0, Math.floor(((clientY - rect.top) / rect.height) * gridSize)));
-      return { r, c };
-    };
+
+      const snapTol = Math.max(15, cellPx * 0.36);
+      const edgeTol = Math.max(12, cellPx * 0.28);
+      let didMerge = false;
+      let curGroupId = activeGroupId;
+
+      // 1. Subtle magnetic snap to outer board border if a border piece is near its edge
+      const activeList = Object.values(next).filter((bp) => bp.groupId === curGroupId);
+      let edgeShiftX = 0;
+      let edgeShiftY = 0;
+      for (const bp of activeList) {
+        const meta = pieceById[bp.id];
+        if (!meta) continue;
+        if (meta.col === 0 && Math.abs(bp.x) <= edgeTol) edgeShiftX = -bp.x;
+        else if (meta.col === gridSize - 1 && Math.abs(bp.x + cellPx - boardPx) <= edgeTol) {
+          edgeShiftX = boardPx - cellPx - bp.x;
+        }
+        if (meta.row === 0 && Math.abs(bp.y) <= edgeTol) edgeShiftY = -bp.y;
+        else if (meta.row === gridSize - 1 && Math.abs(bp.y + cellPx - boardPx) <= edgeTol) {
+          edgeShiftY = boardPx - cellPx - bp.y;
+        }
+      }
+      if (edgeShiftX !== 0 || edgeShiftY !== 0) {
+        for (const bp of activeList) {
+          bp.x += edgeShiftX;
+          bp.y += edgeShiftY;
+        }
+      }
+
+      // 2. Iteratively snap & merge with any adjacent orthogonal neighbor piece on the board
+      let keepChecking = true;
+      let safety = 0;
+      while (keepChecking && safety < 24) {
+        keepChecking = false;
+        safety++;
+
+        const myCluster = Object.values(next).filter((bp) => bp.groupId === curGroupId);
+
+        for (const bp of myCluster) {
+          const meta = pieceById[bp.id];
+          if (!meta) continue;
+
+          const neighborCoords = [
+            [meta.row - 1, meta.col],
+            [meta.row + 1, meta.col],
+            [meta.row, meta.col - 1],
+            [meta.row, meta.col + 1],
+          ];
+
+          for (const [nr, nc] of neighborCoords) {
+            if (nr < 0 || nr >= gridSize || nc < 0 || nc >= gridSize) continue;
+            const nId = nr * gridSize + nc;
+            const neighborBp = next[nId];
+            if (!neighborBp || neighborBp.groupId === curGroupId) continue;
+
+            // Exact position bp should occupy relative to neighborBp
+            const expectedX = neighborBp.x + (meta.col - nc) * cellPx;
+            const expectedY = neighborBp.y + (meta.row - nr) * cellPx;
+            const dist = Math.hypot(bp.x - expectedX, bp.y - expectedY);
+
+            if (dist <= snapTol) {
+              const shiftX = expectedX - bp.x;
+              const shiftY = expectedY - bp.y;
+              const targetGroupId = neighborBp.groupId;
+
+              // Shift myCluster cleanly onto neighborBp's frame & unify groupId
+              const newZ = ++zCounterRef.current;
+              for (const m of myCluster) {
+                m.x += shiftX;
+                m.y += shiftY;
+                m.groupId = targetGroupId;
+                m.z = newZ;
+              }
+
+              // Clamp merged cluster neatly inside board bounds
+              const merged = Object.values(next).filter((x) => x.groupId === targetGroupId);
+              const clamped = clampClusterToBoard(merged, 0, 0, boardPx, cellPx);
+              for (const m of merged) {
+                m.x += clamped.dx;
+                m.y += clamped.dy;
+                m.z = newZ;
+              }
+
+              curGroupId = targetGroupId;
+              didMerge = true;
+              keepChecking = true;
+              break;
+            }
+          }
+          if (keepChecking) break;
+        }
+      }
+
+      // If all pieces are merged into 1 cluster, align flush to (0,0)
+      const allPlaced = Object.values(next);
+      const uniqueGroups = new Set(allPlaced.map((p) => p.groupId));
+      if (allPlaced.length === totalPieces && uniqueGroups.size === 1) {
+        for (const p of allPlaced) {
+          const meta = pieceById[p.id];
+          if (meta) {
+            p.x = meta.col * cellPx;
+            p.y = meta.row * cellPx;
+          }
+        }
+      }
+
+      if (didMerge) {
+        sound.snap();
+        setFlashGroupId(curGroupId);
+        setTimeout(() => setFlashGroupId(null), 420);
+      } else {
+        sound.click();
+      }
+
+      evaluateProgress(next);
+      return next;
+    },
+    [cellPx, boardPx, gridSize, pieceById, totalPieces, evaluateProgress]
+  );
+
+  // Place a tray piece at free (x, y) inside the board
+  const placeTrayPieceAt = useCallback(
+    (pieceId, rawX, rawY) => {
+      if (pieceId == null || boardPieces[pieceId]) return;
+      const x = Math.max(0, Math.min(boardPx - cellPx, rawX));
+      const y = Math.max(0, Math.min(boardPx - cellPx, rawY));
+      const groupId = `g-${pieceId}`;
+      const z = ++zCounterRef.current;
+
+      setBoardPieces((prev) => {
+        if (prev[pieceId]) return prev;
+        const withNew = {
+          ...prev,
+          [pieceId]: { id: pieceId, x, y, groupId, z },
+        };
+        return commitClusterAndSnap(withNew, groupId);
+      });
+      setSelectedTrayId(null);
+    },
+    [boardPieces, boardPx, cellPx, commitClusterAndSnap]
+  );
+
+  // Pointer drag lifecycle for both tray pieces and board clusters
+  useEffect(() => {
+    if (!drag) return;
 
     const onMove = (e) => {
-      setDragging((d) => (d ? { ...d, x: e.clientX, y: e.clientY } : null));
-      setHoverSlot(getSlotUnderPoint(e.clientX, e.clientY));
+      if (drag.source === 'tray') {
+        setDrag((d) => (d ? { ...d, clientX: e.clientX, clientY: e.clientY } : null));
+      } else if (drag.source === 'board') {
+        const dx = e.clientX - drag.startClientX;
+        const dy = e.clientY - drag.startClientY;
+        setDrag((d) => (d ? { ...d, dx, dy, clientX: e.clientX, clientY: e.clientY } : null));
+      }
     };
 
     const onUp = (e) => {
-      const slot = getSlotUnderPoint(e.clientX, e.clientY);
-      if (slot) {
-        attemptPlace(dragging.id, slot.r, slot.c);
+      const boardEl = boardRef.current;
+      const trayEl = trayRef.current;
+
+      if (drag.source === 'tray') {
+        if (boardEl) {
+          const rect = boardEl.getBoundingClientRect();
+          if (
+            e.clientX >= rect.left - 18 &&
+            e.clientX <= rect.right + 18 &&
+            e.clientY >= rect.top - 18 &&
+            e.clientY <= rect.bottom + 18
+          ) {
+            const scale = boardPx / rect.width;
+            const localX = (e.clientX - rect.left) * scale - cellPx / 2;
+            const localY = (e.clientY - rect.top) * scale - cellPx / 2;
+            placeTrayPieceAt(drag.pieceId, localX, localY);
+          }
+        }
+      } else if (drag.source === 'board') {
+        const boardRect = boardEl?.getBoundingClientRect();
+        const scale = boardRect ? boardPx / boardRect.width : 1;
+        const rawDx = (e.clientX - drag.startClientX) * scale;
+        const rawDy = (e.clientY - drag.startClientY) * scale;
+
+        // Check if user dragged a single unmerged piece back down into the tray
+        const trayRect = trayEl?.getBoundingClientRect();
+        const droppedOnTray =
+          trayRect &&
+          e.clientX >= trayRect.left &&
+          e.clientX <= trayRect.right &&
+          e.clientY >= trayRect.top &&
+          e.clientY <= trayRect.bottom;
+
+        setBoardPieces((prev) => {
+          const cluster = Object.values(prev).filter((bp) => bp.groupId === drag.groupId);
+          if (cluster.length === 0) return prev;
+
+          if (droppedOnTray && cluster.length === 1) {
+            sound.click();
+            const copy = { ...prev };
+            delete copy[cluster[0].id];
+            evaluateProgress(copy);
+            return copy;
+          }
+
+          if (Math.abs(rawDx) < 1 && Math.abs(rawDy) < 1) {
+            return prev;
+          }
+
+          const clamped = clampClusterToBoard(cluster, rawDx, rawDy, boardPx, cellPx);
+          const moved = { ...prev };
+          const newZ = ++zCounterRef.current;
+          for (const bp of cluster) {
+            moved[bp.id] = {
+              ...bp,
+              x: bp.x + clamped.dx,
+              y: bp.y + clamped.dy,
+              z: newZ,
+            };
+          }
+          return commitClusterAndSnap(moved, drag.groupId);
+        });
       }
-      setDragging(null);
-      setHoverSlot(null);
+
+      setDrag(null);
     };
 
     window.addEventListener('pointermove', onMove);
@@ -293,7 +569,16 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
     };
-  }, [dragging, gridSize, attemptPlace]);
+  }, [drag, boardPx, cellPx, placeTrayPieceAt, commitClusterAndSnap, evaluateProgress]);
+
+  const handleBoardClick = (e) => {
+    if (selectedTrayId == null || !boardRef.current) return;
+    const rect = boardRef.current.getBoundingClientRect();
+    const scale = boardPx / rect.width;
+    const localX = (e.clientX - rect.left) * scale - cellPx / 2;
+    const localY = (e.clientY - rect.top) * scale - cellPx / 2;
+    placeTrayPieceAt(selectedTrayId, localX, localY);
+  };
 
   const shuffleTray = () => {
     sound.click();
@@ -307,104 +592,129 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
     });
   };
 
-  const draggingPiece = dragging ? pieces.find((p) => p.id === dragging.id) : null;
+  const returnLoosePieces = () => {
+    sound.click();
+    setBoardPieces((prev) => {
+      // Keep clusters of size >= 2, return solo pieces back to tray
+      const counts = {};
+      Object.values(prev).forEach((bp) => {
+        counts[bp.groupId] = (counts[bp.groupId] || 0) + 1;
+      });
+      const next = {};
+      Object.entries(prev).forEach(([id, bp]) => {
+        if (counts[bp.groupId] >= 2) next[id] = bp;
+      });
+      evaluateProgress(next);
+      return next;
+    });
+  };
+
+  const boardList = Object.values(boardPieces);
+  const clusterCount = new Set(boardList.map((p) => p.groupId)).size;
+  const mergedConnections = Math.max(0, boardList.length - clusterCount);
+  const draggingTrayPiece = drag?.source === 'tray' ? pieceById[drag.pieceId] : null;
+  const trayCols = gridSize >= 10 ? 12 : 10;
+  const trayThumbPx = gridSize >= 10 ? 44 : 52;
 
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      {/* Square Board Frame */}
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      {/* Clean Smooth Square Board Frame — NO dashed grid squares */}
       <div
         ref={boardRef}
+        onClick={handleBoardClick}
         style={{
           width: boardPx,
           height: boardPx,
           maxWidth: '92vw',
           maxHeight: '92vw',
           position: 'relative',
-          borderRadius: 14,
-          background: 'rgba(8, 20, 44, 0.92)',
-          border: '2px solid rgba(56, 189, 248, 0.72)',
-          boxShadow: '0 0 28px rgba(56, 189, 248, 0.24), 0 0 48px rgba(255, 107, 26, 0.14)',
+          borderRadius: 12,
+          background: 'rgba(17, 34, 62, 0.94)',
+          border: '2px solid rgba(56, 189, 248, 0.78)',
+          boxShadow: '0 0 28px rgba(56, 189, 248, 0.24), inset 0 0 36px rgba(4, 10, 24, 0.5)',
           overflow: 'visible',
           touchAction: 'none',
+          cursor: selectedTrayId != null ? 'crosshair' : 'default',
         }}
       >
         {/* Optional Ghost Reference Image */}
-        {showGhost && (
+        {showGhost && previewUrl && (
           <img
-            src="/assets/jigsaw-travel-1.jpg"
-            alt="Ảnh mẫu"
+            src={previewUrl}
+            alt={landmarkLabel}
             style={{
               position: 'absolute',
               inset: 0,
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              opacity: 0.26,
-              borderRadius: 12,
+              opacity: 0.28,
+              borderRadius: 10,
               pointerEvents: 'none',
             }}
           />
         )}
 
-        {/* Clickable Slot Grid */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'grid',
-            gridTemplateColumns: `repeat(${gridSize}, 1fr)`,
-            gridTemplateRows: `repeat(${gridSize}, 1fr)`,
-          }}
-        >
-          {Array.from({ length: gridSize * gridSize }).map((_, idx) => {
-            const r = Math.floor(idx / gridSize);
-            const c = idx % gridSize;
-            const key = `${r}-${c}`;
-            const isHovered = hoverSlot && hoverSlot.r === r && hoverSlot.c === c;
-            const isWrong = wrongSlot === key;
-            const isPlaced = placedIds.has(idx);
-            return (
-              <div
-                key={key}
-                onClick={() => {
-                  if (!isPlaced && selectedId != null) {
-                    attemptPlace(selectedId, r, c);
-                  }
-                }}
-                style={{
-                  border: '1px dashed rgba(125, 165, 230, 0.14)',
-                  background: isWrong
-                    ? 'rgba(244, 63, 94, 0.35)'
-                    : isHovered
-                    ? 'rgba(255, 107, 26, 0.26)'
-                    : !isPlaced && selectedId != null
-                    ? 'rgba(56, 189, 248, 0.05)'
-                    : 'transparent',
-                  cursor: !isPlaced && selectedId != null ? 'pointer' : 'default',
-                  transition: 'background 0.14s ease',
-                }}
-              />
-            );
-          })}
-        </div>
+        {/* Freely Positioned Pieces & Merged Clusters on Board */}
+        {boardList.map((bp) => {
+          const piece = pieceById[bp.id];
+          if (!piece) return null;
 
-        {/* Placed Interlocking Pieces */}
-        {pieces.map((p) => {
-          if (!placedIds.has(p.id)) return null;
+          const isDraggingGroup = drag?.source === 'board' && drag.groupId === bp.groupId;
+          const isHoveredGroup = hoveredGroupId === bp.groupId;
+          const isFlashing = flashGroupId === bp.groupId;
+
+          const boardRect = boardRef.current?.getBoundingClientRect();
+          const scale = boardRect ? boardPx / boardRect.width : 1;
+          const offsetX = isDraggingGroup ? drag.dx * scale : 0;
+          const offsetY = isDraggingGroup ? drag.dy * scale : 0;
+
+          let filterVal = 'drop-shadow(0 2px 4px rgba(0,0,0,0.45))';
+          if (isFlashing) {
+            filterVal =
+              'drop-shadow(0 0 10px rgba(255, 138, 61, 0.95)) drop-shadow(0 0 4px rgba(255, 255, 255, 0.9)) brightness(1.14)';
+          } else if (isDraggingGroup) {
+            filterVal =
+              'drop-shadow(0 8px 16px rgba(0,0,0,0.65)) drop-shadow(0 0 7px rgba(56, 189, 248, 0.9)) brightness(1.08)';
+          } else if (isHoveredGroup) {
+            filterVal =
+              'drop-shadow(0 0 7px rgba(56, 189, 248, 0.92)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.72)) brightness(1.09)';
+          }
+
           return (
             <img
-              key={p.id}
-              src={p.dataUrl}
+              key={bp.id}
+              src={piece.dataUrl}
               alt=""
               draggable={false}
+              onMouseEnter={() => setHoveredGroupId(bp.groupId)}
+              onMouseLeave={() => setHoveredGroupId((cur) => (cur === bp.groupId ? null : cur))}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setSelectedTrayId(null);
+                setDrag({
+                  source: 'board',
+                  groupId: bp.groupId,
+                  anchorPieceId: bp.id,
+                  startClientX: e.clientX,
+                  startClientY: e.clientY,
+                  dx: 0,
+                  dy: 0,
+                });
+              }}
               style={{
                 position: 'absolute',
-                left: p.col * cellPx - padPx,
-                top: p.row * cellPx - padPx,
+                left: bp.x - padPx + offsetX,
+                top: bp.y - padPx + offsetY,
                 width: cellPx + padPx * 2,
                 height: cellPx + padPx * 2,
-                pointerEvents: 'none',
-                filter: 'drop-shadow(0 2px 5px rgba(0,0,0,0.45))',
+                zIndex: isDraggingGroup ? 500 : isHoveredGroup ? bp.z + 200 : bp.z,
+                cursor: isDraggingGroup ? 'grabbing' : 'grab',
+                filter: filterVal,
+                transition: isDraggingGroup ? 'none' : 'filter 0.14s ease',
+                userSelect: 'none',
+                touchAction: 'none',
               }}
             />
           );
@@ -416,48 +726,53 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
               position: 'absolute',
               inset: 0,
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
+              gap: 8,
               color: 'var(--text-muted)',
-              fontSize: '0.88rem',
+              fontSize: '0.86rem',
             }}
           >
-            Đang cắt mảnh ghép Happy Vivu...
+            <span>Đang tải & cắt {totalPieces} mảnh ghép ({landmarkLabel})...</span>
           </div>
         )}
       </div>
 
       {/* Piece Tray */}
       <div
+        ref={trayRef}
         style={{
           width: '100%',
-          maxWidth: 640,
-          padding: '14px 16px',
+          maxWidth: 680,
+          maxHeight: 248,
+          overflowY: 'auto',
+          padding: '12px 14px',
           borderRadius: 14,
-          background: 'rgba(7, 17, 38, 0.85)',
-          border: '1.5px solid rgba(56, 189, 248, 0.34)',
+          background: 'rgba(11, 24, 48, 0.9)',
+          border: '1.5px solid rgba(56, 189, 248, 0.36)',
           display: 'grid',
-          gridTemplateColumns: `repeat(${gridSize === 5 ? 7 : 6}, minmax(0, 1fr))`,
-          gap: 8,
+          gridTemplateColumns: `repeat(${trayCols}, minmax(0, 1fr))`,
+          gap: 6,
           alignItems: 'center',
           justifyItems: 'center',
-          minHeight: 160,
         }}
       >
         {trayOrder.map((id) => {
-          const piece = pieces.find((p) => p.id === id);
+          const piece = pieceById[id];
           if (!piece) return null;
-          const isPlaced = placedIds.has(id);
-          const isSelected = selectedId === id;
-          const isDragging = dragging?.id === id;
+          const isOnBoard = Boolean(boardPieces[id]);
+          const isSelected = selectedTrayId === id;
+          const isHovered = hoveredTrayId === id;
+          const isDragging = drag?.source === 'tray' && drag.pieceId === id;
 
-          if (isPlaced) {
+          if (isOnBoard) {
             return (
               <div
                 key={id}
                 style={{
-                  width: 58,
-                  height: 58,
+                  width: trayThumbPx,
+                  height: trayThumbPx,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -465,10 +780,10 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
               >
                 <div
                   style={{
-                    width: 6,
-                    height: 6,
+                    width: 4,
+                    height: 4,
                     borderRadius: '50%',
-                    background: 'rgba(52, 211, 153, 0.35)',
+                    background: 'rgba(148, 163, 184, 0.25)',
                   }}
                 />
               </div>
@@ -478,28 +793,36 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
           return (
             <div
               key={id}
+              onMouseEnter={() => setHoveredTrayId(id)}
+              onMouseLeave={() => setHoveredTrayId((cur) => (cur === id ? null : cur))}
               onClick={() => {
                 sound.click();
-                setSelectedId((cur) => (cur === id ? null : id));
+                setSelectedTrayId((cur) => (cur === id ? null : id));
               }}
               onPointerDown={(e) => {
                 e.preventDefault();
-                setSelectedId(id);
-                setDragging({ id, x: e.clientX, y: e.clientY });
+                setSelectedTrayId(id);
+                setDrag({
+                  source: 'tray',
+                  pieceId: id,
+                  clientX: e.clientX,
+                  clientY: e.clientY,
+                });
               }}
               style={{
-                width: 68,
-                height: 68,
+                width: trayThumbPx,
+                height: trayThumbPx,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: 10,
-                background: isSelected ? 'rgba(255, 107, 26, 0.24)' : 'transparent',
-                border: isSelected ? '2px solid #ff8a3d' : '2px solid transparent',
+                borderRadius: 8,
+                background: isSelected ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
+                border: isSelected ? '1.5px solid #38bdf8' : '1.5px solid transparent',
                 cursor: 'grab',
-                opacity: isDragging ? 0.2 : 1,
+                opacity: isDragging ? 0.18 : 1,
                 touchAction: 'none',
-                transition: 'transform 0.14s ease, border-color 0.14s ease',
+                transition: 'transform 0.14s ease, filter 0.14s ease',
+                transform: isHovered ? 'scale(1.12)' : 'scale(1)',
               }}
             >
               <img
@@ -507,10 +830,12 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
                 alt=""
                 draggable={false}
                 style={{
-                  width: 64,
-                  height: 64,
+                  width: trayThumbPx - 2,
+                  height: trayThumbPx - 2,
                   objectFit: 'contain',
-                  filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.55))',
+                  filter: isHovered || isSelected
+                    ? 'drop-shadow(0 0 7px rgba(56, 189, 248, 0.92)) brightness(1.12)'
+                    : 'drop-shadow(0 3px 6px rgba(0,0,0,0.55))',
                   pointerEvents: 'none',
                 }}
               />
@@ -520,9 +845,12 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
       </div>
 
       {/* Bottom Utility Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <span className="badge badge-orange mono">
-          <Sparkles size={13} /> Đã ghép: {placedIds.size} / {pieces.length || gridSize * gridSize}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <span className="badge badge-cyan" style={{ fontSize: '0.73rem' }}>
+          <MapPin size={12} /> {landmarkLabel} ({gridSize}×{gridSize})
+        </span>
+        <span className="badge badge-orange mono" style={{ fontSize: '0.73rem' }}>
+          <Layers size={12} /> Khớp nối: {mergedConnections} / {totalPieces - 1}
         </span>
         <button
           type="button"
@@ -538,23 +866,28 @@ export default function JigsawShift({ gridSize = 4, onProgress, onComplete }) {
         <button type="button" className="btn btn-navy btn-sm" onClick={shuffleTray}>
           <Shuffle size={14} /> Sắp lại khay
         </button>
+        {boardList.length > 0 && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={returnLoosePieces}>
+            Cất mảnh lẻ
+          </button>
+        )}
       </div>
 
-      {/* Floating Dragging Piece */}
-      {dragging && draggingPiece && (
+      {/* Floating Dragging Piece (from Tray) */}
+      {drag?.source === 'tray' && draggingTrayPiece && (
         <img
-          src={draggingPiece.dataUrl}
+          src={draggingTrayPiece.dataUrl}
           alt=""
           style={{
             position: 'fixed',
-            left: dragging.x,
-            top: dragging.y,
+            left: drag.clientX,
+            top: drag.clientY,
             width: cellPx + padPx * 2,
             height: cellPx + padPx * 2,
             transform: 'translate(-50%, -50%) scale(1.06)',
             pointerEvents: 'none',
             zIndex: 999,
-            filter: 'drop-shadow(0 12px 24px rgba(0,0,0,0.75))',
+            filter: 'drop-shadow(0 10px 22px rgba(0,0,0,0.7)) drop-shadow(0 0 8px rgba(56, 189, 248, 0.9))',
           }}
         />
       )}

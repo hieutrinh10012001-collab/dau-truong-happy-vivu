@@ -54,12 +54,25 @@ const COLORS = [
 const DEFAULT_SETTINGS = {
   botCount: 0, // Pure real online players by default; Host can add AI bots in Custom Room
   maxPlayers: 100,
-  jigsawGrid: 4,
+  jigsawGrid: 8,
   tetrisTarget: 15,
   memoryPairs: 20,
   roundDuration: 300,
   allowGuests: true,
 };
+
+const VIETNAM_LANDMARKS = [
+  { name: 'Vịnh Hạ Long', url: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Phố Cổ Hội An', url: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Cầu Vàng Đà Nẵng', url: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Ruộng bậc thang Sa Pa', url: 'https://images.unsplash.com/photo-1504457047772-27faf1c00561?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Tràng An Ninh Bình', url: 'https://images.unsplash.com/photo-1557750255-c76072a7aad1?auto=format&fit=crop&w=900&q=80' },
+  { name: 'TP. Hồ Chí Minh', url: 'https://images.unsplash.com/photo-1583417267826-aebc4d1542e1?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Hà Nội Cổ Kính', url: 'https://images.unsplash.com/photo-1509030450996-dd1a26dda07a?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Đà Lạt Mộng Mơ', url: 'https://images.unsplash.com/photo-1570366583862-f91883984fde?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Phú Quốc Biển Xanh', url: 'https://images.unsplash.com/photo-1537956965359-7573183d1f57?auto=format&fit=crop&w=900&q=80' },
+  { name: 'Cố Đô Huế', url: 'https://images.unsplash.com/photo-1555921015-5532091f6026?auto=format&fit=crop&w=900&q=80' },
+];
 
 /** @type {Map<string, any>} */
 const rooms = new Map();
@@ -186,6 +199,8 @@ function serializeRoom(room) {
     roundPhase: room.roundPhase,
     timeLeft: room.timeLeft,
     tournamentFinished: room.tournamentFinished,
+    jigsawImageIndex: room.jigsawImageIndex,
+    jigsawImageName: VIETNAM_LANDMARKS[room.jigsawImageIndex]?.name || 'Việt Nam',
     stats: {
       total: allPlayers.length,
       alive,
@@ -297,6 +312,7 @@ function createRoomObject(settingsInput = {}, customPin = null) {
     roundStartedAt: null,
     pausedElapsed: 0,
     tournamentFinished: false,
+    jigsawImageIndex: Math.floor(Math.random() * VIETNAM_LANDMARKS.length),
     players,
     tickInterval: null,
     createdAt: Date.now(),
@@ -309,6 +325,26 @@ function createRoomObject(settingsInput = {}, customPin = null) {
 // Rooms are created on demand by Host Command Center (no public hardcoded demo PIN)
 
 // REST API endpoints
+app.get('/api/jigsaw-image/:idx', async (req, res) => {
+  const rawIdx = Number(req.params.idx);
+  const idx = Number.isFinite(rawIdx)
+    ? ((Math.floor(rawIdx) % VIETNAM_LANDMARKS.length) + VIETNAM_LANDMARKS.length) % VIETNAM_LANDMARKS.length
+    : 0;
+  const target = VIETNAM_LANDMARKS[idx];
+  try {
+    const upstream = await fetch(target.url);
+    if (!upstream.ok) return res.status(502).send('Failed to load landmark image');
+    const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return res.send(buf);
+  } catch {
+    return res.status(502).send('Error fetching landmark image');
+  }
+});
+
 app.get('/api/config', (_req, res) => {
   res.json({
     googleClientId: GOOGLE_CLIENT_ID,

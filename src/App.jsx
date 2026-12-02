@@ -21,7 +21,7 @@ import AudioDock from './components/AudioDock';
 const DEFAULT_SETTINGS = {
   botCount: 0,
   maxPlayers: 100,
-  jigsawGrid: 4,
+  jigsawGrid: 8,
   tetrisTarget: 15,
   memoryPairs: 20,
   roundDuration: 300,
@@ -823,6 +823,8 @@ export default function App() {
             roundIndex={roundIndex}
             timeLeft={timeLeft}
             roomSettings={roomSettings}
+            jigsawImageIndex={serverSnapshot?.jigsawImageIndex}
+            jigsawImageName={serverSnapshot?.jigsawImageName}
             myPlayerId={myPlayerId}
             roundPhase={roundPhase}
             stats={stats}

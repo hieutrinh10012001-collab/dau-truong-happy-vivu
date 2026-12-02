@@ -23,6 +23,8 @@ export default function ArenaGameView({
   roundIndex,
   timeLeft,
   roomSettings,
+  jigsawImageIndex,
+  jigsawImageName,
   myPlayerId,
   roundPhase,
   stats,
@@ -282,8 +284,10 @@ export default function ArenaGameView({
 
           {!showIntro && round.key === 'jigsaw' && (
             <JigsawShift
-              key={`jigsaw-${roundIndex}`}
-              gridSize={roomSettings.jigsawGrid}
+              key={`jigsaw-${roundIndex}-${jigsawImageIndex}`}
+              gridSize={roomSettings.jigsawGrid || 8}
+              imageIndex={jigsawImageIndex}
+              imageName={jigsawImageName}
               onProgress={onMyProgress}
               onComplete={onMyComplete}
             />

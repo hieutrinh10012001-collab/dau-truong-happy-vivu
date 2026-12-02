@@ -12,7 +12,7 @@ export const ROUNDS_CONFIG = [
     controls: [
       { title: 'Kéo đặt mảnh', hint: 'Chạm giữ & kéo vào khung tranh' },
       { title: 'Chạm chọn & đặt', hint: 'Chạm chọn mảnh → Chạm ô đích' },
-      { title: 'Hỗ trợ xem mẫu', hint: 'Dùng nút Xem ảnh gốc ở dưới' },
+      { title: 'Xoay mảnh / Tiện ích', hint: 'Dùng thanh công cụ dưới màn hình' },
     ],
   },
   {
