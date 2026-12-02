@@ -59,7 +59,16 @@ function loadSavedPhone() {
   }
 }
 
+function detectAdminRoute() {
+  try {
+    return /^\/(admin|host)(\/|$)/i.test(window.location.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
+  const [isAdminPage] = useState(() => detectAdminRoute());
   const [view, setView] = useState('home'); // 'home' | 'lobby' | 'playing' | 'round_result' | 'final_podium' | 'host'
   const [initialUrlPin] = useState(() => getInitialPinFromUrl());
   const [roomPin, setRoomPin] = useState(() => getInitialPinFromUrl());
@@ -741,6 +750,7 @@ export default function App() {
       <div className="app-root">
         {view === 'home' && (
           <HomeScreen
+            isAdminPage={isAdminPage}
             initialUrlPin={initialUrlPin}
             onlineError={onlineError}
             googleClientId={googleClientId}
@@ -757,6 +767,7 @@ export default function App() {
 
         {view === 'lobby' && (
           <LobbyScreen
+            isAdminPage={isAdminPage}
             roomPin={roomPin}
             roomSettings={roomSettings}
             serverOnline={isOnlineSession && serverOnline}
@@ -776,6 +787,7 @@ export default function App() {
 
         {view === 'playing' && (
           <ArenaGameView
+            isAdminPage={isAdminPage}
             roundIndex={roundIndex}
             timeLeft={timeLeft}
             roomSettings={roomSettings}
@@ -800,6 +812,8 @@ export default function App() {
 
         {view === 'round_result' && (
           <RoundResultView
+            isAdminPage={isAdminPage}
+            serverOnline={isOnlineSession && serverOnline}
             roundIndex={roundIndex}
             myPlayerId={myPlayerId}
             myRank={myRank}

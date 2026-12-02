@@ -39,6 +39,7 @@ function GoogleGIcon() {
 }
 
 export default function HomeScreen({
+  isAdminPage = false,
   initialUrlPin,
   onlineError,
   googleClientId,
@@ -559,46 +560,64 @@ export default function HomeScreen({
           </div>
         </form>
 
-        {/* Host Section */}
-        <div className="host-divider">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: '0.72rem',
-              fontWeight: 800,
-              color: '#ff9c59',
-              letterSpacing: '0.06em',
-              marginBottom: 10,
-            }}
-          >
-            <Crown size={14} color="#fbbf24" />
-            QUYỀN QUẢN TRỊ / HOST ĐẤU TRƯỜNG
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <button
-              type="button"
-              className="btn btn-emerald btn-pill"
-              onClick={() => {
-                sound.click();
-                onQuickHost();
+        {/* Host Section — ONLY visible on Admin Page (/admin) */}
+        {isAdminPage && (
+          <div className="host-divider">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                color: '#ff9c59',
+                letterSpacing: '0.06em',
+                marginBottom: 10,
               }}
             >
-              <Zap size={15} /> Tạo phòng nhanh
-            </button>
-            <button
-              type="button"
-              className="btn btn-cyan btn-pill"
-              onClick={() => {
-                sound.click();
-                onOpenCustomHost();
-              }}
-            >
-              <Settings size={15} /> Phòng tùy chọn
-            </button>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Crown size={14} color="#fbbf24" />
+                QUYỀN QUẢN TRỊ / HOST ĐẤU TRƯỜNG
+              </span>
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  color: '#7dd3fc',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                Trang Người Chơi ↗
+              </a>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <button
+                type="button"
+                className="btn btn-emerald btn-pill"
+                onClick={() => {
+                  sound.click();
+                  onQuickHost();
+                }}
+              >
+                <Zap size={15} /> Tạo phòng nhanh
+              </button>
+              <button
+                type="button"
+                className="btn btn-cyan btn-pill"
+                onClick={() => {
+                  sound.click();
+                  onOpenCustomHost();
+                }}
+              >
+                <Settings size={15} /> Phòng tùy chọn
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div style={{ marginTop: 14, fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center' }}>

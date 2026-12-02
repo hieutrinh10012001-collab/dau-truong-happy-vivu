@@ -18,6 +18,7 @@ import UnblockMatrix from '../games/UnblockMatrix';
 import MemoryMatch from '../games/MemoryMatch';
 
 export default function ArenaGameView({
+  isAdminPage = false,
   roundIndex,
   timeLeft,
   roomSettings,
@@ -80,15 +81,17 @@ export default function ArenaGameView({
 
         {/* Right Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            className="btn btn-navy btn-sm"
-            onClick={() => {
-              sound.click();
-              onOpenHost();
-            }}
-          >
-            <Crown size={14} color="#fbbf24" /> Host
-          </button>
+          {isAdminPage && (
+            <button
+              className="btn btn-navy btn-sm"
+              onClick={() => {
+                sound.click();
+                onOpenHost();
+              }}
+            >
+              <Crown size={14} color="#fbbf24" /> Host
+            </button>
+          )}
           <button
             className="btn btn-navy btn-sm"
             onClick={() => {
@@ -230,29 +233,31 @@ export default function ArenaGameView({
             </div>
           </div>
 
-          {/* Quick Round Switcher for Easy Exploration */}
-          <div className="glass-panel sidebar-card" style={{ padding: 11 }}>
-            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: 7 }}>
-              CHUYỂN NHANH 5 VÒNG
+          {/* Quick Round Switcher — Admin test mode only */}
+          {isAdminPage && (
+            <div className="glass-panel sidebar-card" style={{ padding: 11 }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: 7 }}>
+                CHUYỂN NHANH 5 VÒNG (HOST)
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 5 }}>
+                {ROUNDS_CONFIG.map((r, idx) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className={`btn btn-sm mono ${idx === roundIndex ? 'btn-orange' : 'btn-navy'}`}
+                    style={{ padding: '6px 0', fontSize: '0.74rem' }}
+                    onClick={() => {
+                      sound.click();
+                      onSelectRound(idx);
+                    }}
+                    title={`Vòng ${r.id}: ${r.name}`}
+                  >
+                    V{r.id}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 5 }}>
-              {ROUNDS_CONFIG.map((r, idx) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  className={`btn btn-sm mono ${idx === roundIndex ? 'btn-orange' : 'btn-navy'}`}
-                  style={{ padding: '6px 0', fontSize: '0.74rem' }}
-                  onClick={() => {
-                    sound.click();
-                    onSelectRound(idx);
-                  }}
-                  title={`Vòng ${r.id}: ${r.name}`}
-                >
-                  V{r.id}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
         </aside>
 
         {/* Center Stage: Active Puzzle Game */}
@@ -370,18 +375,20 @@ export default function ArenaGameView({
             })}
           </div>
 
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            style={{ width: '100%', marginTop: 12, fontSize: '0.73rem' }}
-            onClick={() => {
-              sound.click();
-              onMyComplete();
-            }}
-            title="Hoàn thành nhanh để xem màn chuyển vòng"
-          >
-            <SkipForward size={13} /> Hoàn thành nhanh (Demo)
-          </button>
+          {isAdminPage && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ width: '100%', marginTop: 12, fontSize: '0.73rem' }}
+              onClick={() => {
+                sound.click();
+                onMyComplete();
+              }}
+              title="Hoàn thành nhanh để xem màn chuyển vòng"
+            >
+              <SkipForward size={13} /> Hoàn thành nhanh (Host Test)
+            </button>
+          )}
         </aside>
       </main>
     </div>

@@ -4,6 +4,8 @@ import { ROUNDS_CONFIG, formatClock } from '../data/arenaConfig';
 import { sound } from '../utils/sound';
 
 export default function RoundResultView({
+  isAdminPage = false,
+  serverOnline = false,
   roundIndex,
   myPlayerId,
   myRank,
@@ -57,7 +59,16 @@ export default function RoundResultView({
         </p>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
-          {!eliminated ? (
+          {!isAdminPage && serverOnline ? (
+            <div
+              className="badge badge-orange"
+              style={{ padding: '9px 18px', fontSize: '0.84rem' }}
+            >
+              {eliminated
+                ? 'Bạn đã bị loại khỏi giải đấu. Có thể theo dõi Live Top 15 bên dưới.'
+                : '⏳ Đang chờ Quản trị viên chuyển sang vòng tiếp theo...'}
+            </div>
+          ) : !eliminated ? (
             <button
               className="btn btn-orange btn-pill"
               style={{ padding: '11px 24px', fontSize: '0.95rem' }}

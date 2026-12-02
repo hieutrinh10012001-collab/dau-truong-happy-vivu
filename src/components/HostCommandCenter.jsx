@@ -57,7 +57,8 @@ export default function HostCommandCenter({
   const [searchPlayer, setSearchPlayer] = useState('');
 
   const round = ROUNDS_CONFIG[roundIndex] || ROUNDS_CONFIG[0];
-  const joinUrl = `${window.location.origin}${window.location.pathname}?pin=${roomPin}`;
+  // Always point QR Code & Invite Link to the dedicated Player Page (/) with PIN query
+  const joinUrl = `${window.location.origin}/?pin=${roomPin}`;
 
   useEffect(() => {
     QRCode.toDataURL(joinUrl, {
@@ -156,15 +157,16 @@ export default function HostCommandCenter({
           >
             <BookOpen size={14} /> Hướng Dẫn
           </button>
-          <button
+          <a
+            href={joinUrl}
+            target="_blank"
+            rel="noreferrer"
             className="btn btn-orange btn-sm"
-            onClick={() => {
-              sound.click();
-              onGoPlayerView();
-            }}
+            style={{ textDecoration: 'none' }}
+            onClick={() => sound.click()}
           >
-            <UserCheck size={14} /> Trang Người Chơi
-          </button>
+            <UserCheck size={14} /> Trang Người Chơi ↗
+          </a>
         </div>
       </div>
 

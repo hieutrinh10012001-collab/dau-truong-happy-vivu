@@ -27,6 +27,7 @@ const ROUND_ICONS = {
 };
 
 export default function LobbyScreen({
+  isAdminPage = false,
   roomPin,
   roomSettings,
   serverOnline,
@@ -47,7 +48,7 @@ export default function LobbyScreen({
     const text =
       type === 'pin'
         ? roomPin
-        : `${window.location.origin}${window.location.pathname}?pin=${roomPin}`;
+        : `${window.location.origin}/?pin=${roomPin}`;
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopied(type);
     setTimeout(() => setCopied(''), 1800);
@@ -121,15 +122,17 @@ export default function LobbyScreen({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <button
-              className="btn btn-navy btn-sm"
-              onClick={() => {
-                sound.click();
-                onOpenHostCenter();
-              }}
-            >
-              <Crown size={14} color="#fbbf24" /> Bảng Host
-            </button>
+            {isAdminPage && (
+              <button
+                className="btn btn-navy btn-sm"
+                onClick={() => {
+                  sound.click();
+                  onOpenHostCenter();
+                }}
+              >
+                <Crown size={14} color="#fbbf24" /> Bảng Host
+              </button>
+            )}
             <button
               className="btn btn-ghost btn-sm"
               onClick={() => {
@@ -291,11 +294,17 @@ export default function LobbyScreen({
                 <div
                   key={r.id}
                   className={`round-card ${idx === 0 ? 'active' : ''}`}
+                  style={{ cursor: isAdminPage || !serverOnline ? 'pointer' : 'default' }}
                   onClick={() => {
+                    if (!isAdminPage && serverOnline) return;
                     sound.click();
                     onStartRound(idx);
                   }}
-                  title={`Nhấn để vào ngay Vòng ${r.id}: ${r.name}`}
+                  title={
+                    isAdminPage || !serverOnline
+                      ? `Nhấn để vào ngay Vòng ${r.id}: ${r.name}`
+                      : `Vòng ${r.id}: ${r.name}`
+                  }
                 >
                   <div
                     className="round-icon-box"
@@ -335,20 +344,40 @@ export default function LobbyScreen({
             })}
           </div>
 
-          <button
-            className="btn btn-orange"
-            style={{ width: '100%', padding: '13px', fontSize: '0.96rem', marginTop: 4 }}
-            onClick={() => {
-              sound.click();
-              onStartRound(0);
-            }}
-          >
-            <Play size={18} fill="currentColor" />
-            Bắt đầu Đấu Trường (Vòng 1/5)
-          </button>
-          <div style={{ textAlign: 'center', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-            Mẹo: Bạn có thể nhấn trực tiếp vào bất kỳ vòng nào ở trên để chơi thử ngay!
-          </div>
+          {isAdminPage || !serverOnline ? (
+            <>
+              <button
+                className="btn btn-orange"
+                style={{ width: '100%', padding: '13px', fontSize: '0.96rem', marginTop: 4 }}
+                onClick={() => {
+                  sound.click();
+                  onStartRound(0);
+                }}
+              >
+                <Play size={18} fill="currentColor" />
+                Bắt đầu Đấu Trường (Vòng 1/5)
+              </button>
+              <div style={{ textAlign: 'center', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                Mẹo: Bạn có thể nhấn trực tiếp vào bất kỳ vòng nào ở trên để chơi thử ngay!
+              </div>
+            </>
+          ) : (
+            <div
+              style={{
+                marginTop: 4,
+                padding: '13px 16px',
+                borderRadius: 12,
+                background: 'rgba(255, 107, 26, 0.14)',
+                border: '1px solid rgba(255, 138, 61, 0.45)',
+                textAlign: 'center',
+                fontSize: '0.86rem',
+                fontWeight: 800,
+                color: '#ffb067',
+              }}
+            >
+              ⏳ Đang chờ Quản trị viên bắt đầu Vòng 1...
+            </div>
+          )}
         </div>
       </div>
     </div>
