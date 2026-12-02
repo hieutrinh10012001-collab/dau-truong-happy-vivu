@@ -722,6 +722,59 @@ io.on('connection', (socket) => {
   });
 });
 
+// Public Privacy Policy & Terms of Service pages (required for Google OAuth Production publishing)
+app.get('/privacy', (_req, res) => {
+  res.type('html').send(`<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chính sách bảo mật — Đấu Trường Happy Vivu</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;background:#081329;color:#f8fafc;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.65}
+    h1,h2{color:#ff8a3d} a{color:#38bdf8}
+    .card{background:#0f2144;border:1px solid rgba(255,138,61,.3);border-radius:16px;padding:28px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Chính Sách Bảo Mật — Đấu Trường Happy Vivu</h1>
+    <p>Cập nhật lần cuối: 2026</p>
+    <h2>1. Dữ liệu chúng tôi thu thập khi đăng nhập Google</h2>
+    <p>Khi bạn sử dụng nút <strong>Đăng nhập bằng tài khoản Google</strong> trên Đấu Trường Happy Vivu, ứng dụng chỉ yêu cầu quyền thông tin hồ sơ cơ bản (<code>openid</code>, <code>email</code>, <code>profile</code>) bao gồm: Tên hiển thị, Địa chỉ email và Ảnh đại diện (avatar).</p>
+    <h2>2. Mục đích sử dụng</h2>
+    <p>Thông tin chỉ được dùng để hiển thị danh tính thí sinh trong phòng thi đấu, bảng xếp hạng trực tiếp và liên hệ trao thưởng giải đấu. Chúng tôi không bán, chia sẻ hay lưu trữ dữ liệu cho bên thứ ba.</p>
+    <h2>3. Xóa dữ liệu & Liên hệ</h2>
+    <p>Bạn có thể đăng xuất bất kỳ lúc nào ngay trên màn hình chính. Mọi yêu cầu hỗ trợ xin liên hệ quản trị viên tại <a href="mailto:hieutrinh10012001@gmail.com">hieutrinh10012001@gmail.com</a>.</p>
+    <p><a href="/">← Quay lại Đấu Trường Happy Vivu</a></p>
+  </div>
+</body>
+</html>`);
+});
+
+app.get('/terms', (_req, res) => {
+  res.type('html').send(`<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Điều khoản sử dụng — Đấu Trường Happy Vivu</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;background:#081329;color:#f8fafc;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.65}
+    h1,h2{color:#ff8a3d} a{color:#38bdf8}
+    .card{background:#0f2144;border:1px solid rgba(255,138,61,.3);border-radius:16px;padding:28px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Điều Khoản Sử Dụng — Đấu Trường Happy Vivu</h1>
+    <p>Người chơi tham gia Đấu Trường Happy Vivu cam kết thi đấu trung thực, không sử dụng công cụ gian lận và tuân thủ quyết định điều phối của Host phòng đấu.</p>
+    <p><a href="/">← Quay lại Đấu Trường Happy Vivu</a></p>
+  </div>
+</body>
+</html>`);
+});
+
 // Serve built production website (dist/) when available
 if (fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
