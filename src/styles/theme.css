@@ -799,15 +799,20 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: 30px;
   width: 100%;
+  padding: 14px 6px 4px;
 }
 
 .tubes-row {
   display: flex;
   justify-content: center;
-  gap: 28px;
+  gap: 26px;
   flex-wrap: wrap;
+}
+
+.tubes-row-12 {
+  gap: 18px;
 }
 
 .tube-wrapper {
@@ -815,93 +820,238 @@ body {
   flex-direction: column;
   align-items: center;
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
   user-select: none;
+  position: relative;
+  z-index: 2;
 }
 
 .tube-wrapper:hover {
   transform: translateY(-6px);
 }
 
+.tube-wrapper:hover .tube-body {
+  border-color: rgba(125, 211, 252, 0.62);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.22), inset 0 0 16px rgba(0, 0, 0, 0.65);
+}
+
 .tube-wrapper.selected {
-  transform: translateY(-20px) scale(1.05);
+  z-index: 6;
 }
 
 .tube-rim {
-  width: 68px;
-  height: 10px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(148, 185, 240, 0.32), rgba(255, 255, 255, 0.55), rgba(148, 185, 240, 0.25));
-  border: 1px solid rgba(203, 213, 225, 0.4);
-  margin-bottom: -3px;
-  z-index: 2;
+  width: 66px;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(50, 72, 108, 0.72), rgba(148, 185, 240, 0.42), rgba(50, 72, 108, 0.72));
+  border: 1.5px solid rgba(160, 195, 245, 0.42);
+  margin-bottom: -2px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.28s ease;
+}
+
+.tube-rim-done {
+  animation: capPulse 2.2s ease-in-out infinite;
+}
+
+.tube-cap-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px #ffffff, 0 0 14px rgba(255, 255, 255, 0.9);
 }
 
 .tube-body {
-  width: 60px;
-  height: 184px;
-  border-radius: 6px 6px 30px 30px;
-  background: rgba(5, 12, 27, 0.86);
-  border: 2px solid rgba(160, 195, 245, 0.36);
+  width: 58px;
+  height: 182px;
+  border-radius: 5px 5px 29px 29px;
+  background: rgba(6, 14, 28, 0.92);
+  border: 2px solid rgba(140, 180, 235, 0.34);
   padding: 4px;
   display: flex;
   flex-direction: column-reverse;
-  gap: 2px;
+  gap: 1px;
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7), 0 10px 24px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.78), 0 10px 24px rgba(0, 0, 0, 0.48);
 }
 
-.tube-wrapper.selected .tube-body {
-  border-color: #ff8a3d;
-  box-shadow: 0 0 24px rgba(255, 107, 26, 0.55), inset 0 0 14px rgba(255, 138, 61, 0.25);
+.tube-compact .tube-body {
+  width: 52px;
+  height: 168px;
 }
-
-.tube-wrapper.completed .tube-body {
-  border-color: #34d399;
-  box-shadow: 0 0 22px rgba(16, 185, 129, 0.48);
+.tube-compact .tube-rim,
+.tube-compact .tube-base {
+  width: 60px;
 }
 
 .tube-body::after {
   content: '';
   position: absolute;
   top: 8px;
-  left: 7px;
+  left: 6px;
   width: 7px;
   bottom: 18px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.04));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.03));
   pointer-events: none;
+  z-index: 4;
 }
 
 .liquid-seg {
   width: 100%;
   height: 25%;
-  border-radius: 4px;
-  transition: all 0.26s ease;
+  border-radius: 3px;
+  transition: height 0.24s ease, transform 0.24s ease;
   position: relative;
+  overflow: hidden;
 }
+
 .liquid-seg:first-child {
-  border-bottom-left-radius: 24px;
-  border-bottom-right-radius: 24px;
+  border-bottom-left-radius: 23px;
+  border-bottom-right-radius: 23px;
 }
-.liquid-seg::before {
-  content: '';
+
+.liquid-top {
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+}
+
+.liquid-rising {
+  animation: liquidFillRise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: bottom;
+}
+
+.liquid-wave-svg {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: -4px;
+  left: -25%;
+  width: 150%;
+  height: 11px;
+  pointer-events: none;
+  animation: waveSlide 2.6s ease-in-out infinite alternate;
+  z-index: 2;
+}
+
+.liquid-bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
+  pointer-events: none;
+  opacity: 0;
+  animation: bubbleRise 2.6s ease-in-out infinite;
+}
+
+.liquid-bubble.b1 {
+  width: 5px;
+  height: 5px;
+  left: 28%;
+  bottom: 4px;
+}
+
+.liquid-bubble.b2 {
+  width: 4px;
   height: 4px;
-  background: rgba(255, 255, 255, 0.32);
-  border-radius: 4px;
+  left: 66%;
+  bottom: 2px;
+}
+
+.liquid-bubble.b3 {
+  width: 3px;
+  height: 3px;
+  left: 48%;
+  bottom: 6px;
+}
+
+.pour-stream-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+  overflow: visible;
+}
+
+.pour-stream-path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 0;
+  animation: pourFlow 0.34s ease-out;
+}
+
+.pour-splash-dots {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.pour-splash-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  animation: splashJump 0.32s ease-out forwards;
+}
+
+.pour-splash-dots span:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.pour-splash-dots span:nth-child(3) {
+  animation-delay: 0.08s;
 }
 
 .tube-base {
-  width: 68px;
-  height: 6px;
+  width: 64px;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.22);
-  margin-top: 8px;
+  background: rgba(15, 28, 52, 0.85);
+  border: 1.5px solid rgba(148, 185, 240, 0.26);
+  margin-top: 7px;
+  transition: all 0.26s ease;
+}
+
+@keyframes waveSlide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(14%); }
+}
+
+@keyframes bubbleRise {
+  0% { transform: translateY(4px) scale(0.6); opacity: 0; }
+  25% { opacity: 0.85; }
+  80% { opacity: 0.65; }
+  100% { transform: translateY(-28px) scale(1.1); opacity: 0; }
+}
+
+@keyframes liquidFillRise {
+  0% { transform: scaleY(0.18); opacity: 0.7; }
+  70% { transform: scaleY(1.06); }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes pourFlow {
+  0% { stroke-dashoffset: 380; opacity: 0.95; }
+  70% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0.25; }
+}
+
+@keyframes splashJump {
+  0% { transform: translateY(6px) scale(0.5); opacity: 1; }
+  60% { transform: translateY(-12px) scale(1.15); opacity: 0.9; }
+  100% { transform: translateY(2px) scale(0.2); opacity: 0; }
+}
+
+@keyframes capPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.22); }
 }
 
 /* ================= ROUND 5: MEMORY MATCH ================= */

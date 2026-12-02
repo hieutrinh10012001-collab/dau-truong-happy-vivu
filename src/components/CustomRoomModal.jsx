@@ -84,6 +84,27 @@ export default function CustomRoomModal({ initialSettings, onClose, onCreate }) 
           </div>
 
           <div>
+            <label className="field-label">VÒNG 2 (CYBER LIQUID TUBES) — CHẾ ĐỘ ỐNG</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {[
+                { mode: 8, label: '8 ống (1 trống)' },
+                { mode: 10, label: '10 ống (2 trống)' },
+                { mode: 12, label: '12 ống (2 trống)' },
+              ].map((opt) => (
+                <button
+                  key={opt.mode}
+                  type="button"
+                  className={`btn btn-sm ${(settings.tubeMode || 10) === opt.mode ? 'btn-orange' : 'btn-navy'}`}
+                  style={{ fontSize: '0.73rem', padding: '7px 6px' }}
+                  onClick={() => setSettings((s) => ({ ...s, tubeMode: opt.mode }))}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
             <label className="field-label">VÒNG 3 (TETRIS SPRINT) — SỐ HÀNG MỤC TIÊU</label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {[10, 15, 40].map((lines) => (

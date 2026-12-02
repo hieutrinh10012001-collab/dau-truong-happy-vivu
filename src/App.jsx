@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
   botCount: 0,
   maxPlayers: 100,
   jigsawGrid: 8,
+  tubeMode: 10,
   tetrisTarget: 15,
   memoryPairs: 20,
   roundDuration: 300,

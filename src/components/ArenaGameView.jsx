@@ -294,7 +294,8 @@ export default function ArenaGameView({
           )}
           {!showIntro && round.key === 'tubes' && (
             <CyberLiquidTubes
-              key={`tubes-${roundIndex}`}
+              key={`tubes-${roundIndex}-${roomSettings.tubeMode || 10}`}
+              tubeMode={roomSettings.tubeMode || 10}
               onProgress={onMyProgress}
               onComplete={onMyComplete}
               resetTrigger={resetTrigger}

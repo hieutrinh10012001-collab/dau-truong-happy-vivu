@@ -55,6 +55,7 @@ const DEFAULT_SETTINGS = {
   botCount: 0, // Pure real online players by default; Host can add AI bots in Custom Room
   maxPlayers: 100,
   jigsawGrid: 8,
+  tubeMode: 10,
   tetrisTarget: 15,
   memoryPairs: 20,
   roundDuration: 300,
