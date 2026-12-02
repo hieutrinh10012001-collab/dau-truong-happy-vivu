@@ -1,0 +1,16 @@
+{
+  "name": "Đấu Trường Happy Vivu",
+  "short_name": "Happy Vivu",
+  "description": "Đấu trường trí tuệ loại trực tiếp 5 vòng chơi Online — Vui Chu Du",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060e20",
+  "theme_color": "#ff6b1a",
+  "icons": [
+    {
+      "src": "/assets/happy-vivu-mark.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,680 @@
+import express from 'express';
+import http from 'http';
+import { Server } from 'socket.io';
+import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
+
+const PORT = Number(process.env.PORT) || 3001;
+const PUBLIC_URL = process.env.PUBLIC_URL || 'https://happyvivu.game.com';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+  maxHttpBufferSize: 2e6,
+});
+
+const ROUNDS_META = [
+  { id: 1, key: 'jigsaw', name: 'Jigsaw Shift', defaultQuota: 1000 },
+  { id: 2, key: 'tubes', name: 'Cyber Liquid Tubes', defaultQuota: 500 },
+  { id: 3, key: 'tetris', name: 'Tetris Sprint', defaultQuota: 150 },
+  { id: 4, key: 'unblock', name: 'Unblock Matrix', defaultQuota: 50 },
+  { id: 5, key: 'memory', name: 'Memory Match', defaultQuota: 10 },
+];
+
+const BOT_NAMES = [
+  'Anh Khoa Nguyễn', 'Trường Bùi Văn', 'Thái Hồ Phương', 'Triệu Sơn D.I.Y', 'Merasilm',
+  'Vinh Kacer', 'Toàn Châu', 'Hà Nguyễn', 'Kenti', 'Huyền La', 'Hoàng Trần', 'Minh Sang',
+  'Lâm Nguyễn', 'Thái Hòa Đỗ', 'Hùng Nguyễn Thanh', 'Minh Đức', 'Hoàng Nguyễn Việt',
+  'JayKy Trương', 'Nhật Anh Lê Công', 'Duyên Cam', 'Sving', 'Huy Nguyễn', 'Duy Phương',
+  'Quy Van', 'Lê Minh Thuận', 'GMH_Aker', 'Phạm Hồng Cường', 'Tuấn Nguyễn Thái',
+  'Nguyễn Quang Tuấn', 'Kati', 'Sơn Thiên', 'Yim Elwood', 'Lan Nhi', 'Vũ Minh',
+  'Ngọc Hoàng', 'Bùi Thị Hương Giang', 'Thùy Linh Hoàng', 'Ngọc Thảo', 'Hải Đăng Nguyễn',
+];
+
+const COLORS = [
+  '#ff6b1a', '#0ea5e9', '#10b981', '#8b5cf6', '#f59e0b',
+  '#ec4899', '#06b6d4', '#ef4444', '#6366f1', '#14b8a6',
+];
+
+const DEFAULT_SETTINGS = {
+  botCount: 0, // Pure real online players by default; Host can add AI bots in Custom Room
+  maxPlayers: 1000,
+  jigsawGrid: 4,
+  tetrisTarget: 15,
+  memoryPairs: 20,
+  roundDuration: 300,
+  allowGuests: true,
+};
+
+/** @type {Map<string, any>} */
+const rooms = new Map();
+
+function generatePin() {
+  for (let i = 0; i < 30; i++) {
+    const pin = String(Math.floor(100000 + Math.random() * 900000));
+    if (!rooms.has(pin)) return pin;
+  }
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function getInitials(name = 'HV') {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('') || 'HV'
+  );
+}
+
+function getRoundQuota(roundIndex, totalParticipants) {
+  const meta = ROUNDS_META[roundIndex] || ROUNDS_META[0];
+  const total = Math.max(1, totalParticipants);
+  if (total <= 10) return total;
+  const ratios = [0.75, 0.5, 0.3, 0.18, 0.1];
+  const scaled = Math.max(2, Math.min(meta.defaultQuota, Math.round(total * ratios[roundIndex])));
+  return Math.min(total, scaled);
+}
+
+function spawnBots(count) {
+  const bots = [];
+  for (let i = 0; i < count; i++) {
+    const base = BOT_NAMES[i % BOT_NAMES.length];
+    const suffix = i >= BOT_NAMES.length ? ` ${Math.floor(i / BOT_NAMES.length) + 1}` : '';
+    const name = `${base}${suffix}`;
+    bots.push({
+      id: `bot-${i + 1}`,
+      socketId: null,
+      name,
+      initials: getInitials(name),
+      color: COLORS[i % COLORS.length],
+      avatarId: null,
+      avatarImg: null,
+      isBot: true,
+      isGuest: false,
+      connected: true,
+      alive: true,
+      banned: false,
+      status: 'playing',
+      progress: 0,
+      roundTime: null,
+      totalTime: 0,
+      roundsCleared: 0,
+      skill: 0.5 + Math.random() * 0.9,
+    });
+  }
+  return bots;
+}
+
+function serializeRoom(room) {
+  const allPlayers = Array.from(room.players.values());
+  const quota = getRoundQuota(room.roundIndex, allPlayers.length);
+  const alive = allPlayers.filter((p) => p.alive && !p.banned).length;
+  const done = allPlayers.filter((p) => p.alive && !p.banned && p.status === 'done').length;
+  const solving = Math.max(0, alive - done);
+  const eliminated = Math.max(0, allPlayers.length - alive);
+
+  const ranked = [...allPlayers]
+    .filter((p) => p.alive && !p.banned)
+    .sort((a, b) => {
+      if (a.status === 'done' && b.status !== 'done') return -1;
+      if (b.status === 'done' && a.status !== 'done') return 1;
+      if (a.status === 'done' && b.status === 'done') {
+        return (a.roundTime ?? 999) - (b.roundTime ?? 999);
+      }
+      return b.progress - a.progress;
+    });
+
+  const finalTop10 = [...allPlayers]
+    .filter((p) => !p.banned)
+    .sort((a, b) => {
+      if (b.roundsCleared !== a.roundsCleared) return b.roundsCleared - a.roundsCleared;
+      const ta = a.totalTime > 0 ? a.totalTime : 9999;
+      const tb = b.totalTime > 0 ? b.totalTime : 9999;
+      return ta - tb;
+    })
+    .slice(0, 10)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      initials: p.initials,
+      color: p.color,
+      isBot: p.isBot,
+      roundsCleared: p.roundsCleared,
+      totalTime: p.totalTime,
+    }));
+
+  // Strip heavy base64 avatarImg from large list broadcasts to keep bandwidth ultra-low
+  const participants = allPlayers.map((p, idx) => ({
+    id: p.id,
+    slot: idx + 1,
+    name: p.name,
+    initials: p.initials,
+    color: p.color,
+    isBot: p.isBot,
+    isGuest: p.isGuest,
+    connected: p.connected,
+    alive: p.alive,
+    banned: p.banned,
+    status: p.status,
+    progress: p.progress,
+    roundTime: p.roundTime,
+    totalTime: p.totalTime,
+    roundsCleared: p.roundsCleared,
+  }));
+
+  return {
+    pin: room.pin,
+    settings: room.settings,
+    roundIndex: room.roundIndex,
+    roundPhase: room.roundPhase,
+    timeLeft: room.timeLeft,
+    tournamentFinished: room.tournamentFinished,
+    stats: {
+      total: allPlayers.length,
+      alive,
+      done,
+      solving,
+      eliminated,
+      quota,
+    },
+    participants,
+    top15: ranked.slice(0, 15).map((p) => ({
+      id: p.id,
+      name: p.name,
+      initials: p.initials,
+      color: p.color,
+      isBot: p.isBot,
+      status: p.status,
+      progress: p.progress,
+      roundTime: p.roundTime,
+      totalTime: p.totalTime,
+    })),
+    finalTop10,
+  };
+}
+
+function broadcastRoom(room) {
+  io.to(`room:${room.pin}`).emit('room:state', serializeRoom(room));
+}
+
+function getElapsedSeconds(room) {
+  if (!room.roundStartedAt) return 0;
+  const activeMs = room.roundPhase === 'running' ? Date.now() - room.roundStartedAt : 0;
+  return Math.max(0.5, (room.pausedElapsed + activeMs) / 1000);
+}
+
+function startRoomTicker(room) {
+  stopRoomTicker(room);
+  room.tickInterval = setInterval(() => {
+    if (room.roundPhase !== 'running') return;
+
+    room.timeLeft = Math.max(0, room.timeLeft - 1);
+
+    // Optional AI bot simulation when Host configured bots > 0
+    const allPlayers = Array.from(room.players.values());
+    const quota = getRoundQuota(room.roundIndex, allPlayers.length);
+    let doneCount = allPlayers.filter((p) => p.alive && !p.banned && p.status === 'done').length;
+    const maxBotDone = Math.max(1, quota - 1);
+    const elapsed = getElapsedSeconds(room);
+
+    for (const p of allPlayers) {
+      if (!p.isBot || !p.alive || p.banned || p.status === 'done') continue;
+      const step = (1.2 + Math.random() * 1.9) * p.skill;
+      const next = Math.round(p.progress + step);
+      if (next >= 100) {
+        if (doneCount >= maxBotDone) {
+          p.progress = 98;
+        } else {
+          doneCount++;
+          const rt = Math.max(12, elapsed + Math.random() * 0.7);
+          p.progress = 100;
+          p.status = 'done';
+          p.roundTime = rt;
+          p.totalTime += rt;
+          p.roundsCleared = Math.max(p.roundsCleared, room.roundIndex + 1);
+        }
+      } else {
+        p.progress = next;
+      }
+    }
+
+    if (room.timeLeft <= 0) {
+      room.roundPhase = 'ended';
+      stopRoomTicker(room);
+      io.to(`room:${room.pin}`).emit('room:round_ended', {
+        roundIndex: room.roundIndex,
+        state: serializeRoom(room),
+      });
+    }
+
+    broadcastRoom(room);
+  }, 1000);
+}
+
+function stopRoomTicker(room) {
+  if (room.tickInterval) {
+    clearInterval(room.tickInterval);
+    room.tickInterval = null;
+  }
+}
+
+function createRoomObject(settingsInput = {}, customPin = null) {
+  const pin = customPin && /^\d{6}$/.test(customPin) && !rooms.has(customPin) ? customPin : generatePin();
+  const settings = { ...DEFAULT_SETTINGS, ...settingsInput };
+  const players = new Map();
+
+  if (settings.botCount > 0) {
+    for (const b of spawnBots(Math.min(500, settings.botCount))) {
+      players.set(b.id, b);
+    }
+  }
+
+  const room = {
+    pin,
+    hostSocketId: null,
+    settings,
+    roundIndex: 0,
+    roundPhase: 'idle',
+    timeLeft: settings.roundDuration,
+    roundStartedAt: null,
+    pausedElapsed: 0,
+    tournamentFinished: false,
+    players,
+    tickInterval: null,
+    createdAt: Date.now(),
+  };
+
+  rooms.set(pin, room);
+  return room;
+}
+
+// Seed 1 default live public room (795166) so first-time visitors can join immediately if desired
+createRoomObject({ botCount: 25, maxPlayers: 1000 }, '795166');
+
+// REST API endpoints
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'Đấu Trường Happy Vivu Online',
+    domain: PUBLIC_URL,
+    activeRooms: rooms.size,
+    onlineConnections: io.engine.clientsCount,
+  });
+});
+
+app.get('/api/rooms', (_req, res) => {
+  const list = Array.from(rooms.values()).map((r) => ({
+    pin: r.pin,
+    players: r.players.size,
+    maxPlayers: r.settings.maxPlayers,
+    roundIndex: r.roundIndex,
+    roundPhase: r.roundPhase,
+    allowGuests: r.settings.allowGuests,
+  }));
+  res.json({ rooms: list });
+});
+
+// Socket.IO Real-time Multiplayer Events
+io.on('connection', (socket) => {
+  socket.on('host:create_room', (payload = {}, cb = () => {}) => {
+    const room = createRoomObject(payload.settings || {});
+    room.hostSocketId = socket.id;
+    socket.join(`room:${room.pin}`);
+    socket.data.hostPin = room.pin;
+    cb({ ok: true, pin: room.pin, state: serializeRoom(room) });
+  });
+
+  socket.on('host:attach', ({ pin } = {}, cb = () => {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return cb({ ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' });
+    room.hostSocketId = socket.id;
+    socket.join(`room:${room.pin}`);
+    socket.data.hostPin = room.pin;
+    cb({ ok: true, state: serializeRoom(room) });
+  });
+
+  socket.on('player:join_room', ({ pin, profile, isGuest } = {}, cb = () => {}) => {
+    const cleanPin = String(pin || '').trim();
+    const room = rooms.get(cleanPin);
+    if (!room) {
+      return cb({
+        ok: false,
+        error: `Không tìm thấy phòng mã PIN ${cleanPin}. Hãy kiểm tra lại mã PIN hoặc tạo phòng mới!`,
+      });
+    }
+    if (isGuest && !room.settings.allowGuests) {
+      return cb({
+        ok: false,
+        error: 'Phòng đấu này hiện đã tắt chế độ Tài khoản Khách. Vui lòng dùng Đăng nhập nhanh!',
+      });
+    }
+    if (room.players.size >= room.settings.maxPlayers) {
+      return cb({ ok: false, error: 'Phòng đấu đã đủ số lượng thí sinh tối đa!' });
+    }
+
+    const name = String(profile?.name || 'VivuGamer').trim().slice(0, 32) || 'VivuGamer';
+    const playerId = `p-${socket.id}`;
+    const color = COLORS[room.players.size % COLORS.length];
+
+    const playerObj = {
+      id: playerId,
+      socketId: socket.id,
+      name,
+      email: profile?.email || '',
+      phone: profile?.phone || '',
+      initials: getInitials(name),
+      color,
+      avatarId: profile?.avatarId || 'av1',
+      isBot: false,
+      isGuest: Boolean(isGuest),
+      connected: true,
+      alive: true,
+      banned: false,
+      status: 'playing',
+      progress: 0,
+      roundTime: null,
+      totalTime: 0,
+      roundsCleared: 0,
+      skill: 1,
+    };
+
+    room.players.set(playerId, playerObj);
+    socket.join(`room:${cleanPin}`);
+    socket.data.playerPin = cleanPin;
+    socket.data.playerId = playerId;
+
+    const state = serializeRoom(room);
+    cb({ ok: true, playerId, state });
+    broadcastRoom(room);
+  });
+
+  socket.on('player:leave_room', ({ pin, playerId } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    socket.leave(`room:${room.pin}`);
+    if (playerId && room.players.has(playerId)) {
+      if (room.roundPhase === 'idle') {
+        room.players.delete(playerId);
+      } else {
+        const p = room.players.get(playerId);
+        p.connected = false;
+      }
+      broadcastRoom(room);
+    }
+  });
+
+  socket.on('host:start_round', ({ pin, roundIndex } = {}, cb = () => {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return cb({ ok: false, error: 'Phòng không tồn tại.' });
+
+    if (room.roundPhase === 'paused' && roundIndex === undefined) {
+      room.roundPhase = 'running';
+      room.roundStartedAt = Date.now();
+      startRoomTicker(room);
+      broadcastRoom(room);
+      return cb({ ok: true });
+    }
+
+    const targetIdx = typeof roundIndex === 'number' ? roundIndex : room.roundIndex;
+    room.roundIndex = Math.max(0, Math.min(ROUNDS_META.length - 1, targetIdx));
+    room.timeLeft = room.settings.roundDuration;
+    room.roundPhase = 'running';
+    room.tournamentFinished = false;
+    room.roundStartedAt = Date.now();
+    room.pausedElapsed = 0;
+
+    for (const p of room.players.values()) {
+      if (p.banned) {
+        p.alive = false;
+        p.status = 'eliminated';
+      } else {
+        if (room.roundIndex === 0) p.alive = true;
+        if (p.alive) {
+          p.status = 'playing';
+          p.progress = 0;
+          p.roundTime = null;
+        }
+      }
+    }
+
+    startRoomTicker(room);
+    const state = serializeRoom(room);
+    io.to(`room:${room.pin}`).emit('room:round_started', { roundIndex: room.roundIndex, state });
+    broadcastRoom(room);
+    cb({ ok: true, state });
+  });
+
+  socket.on('host:toggle_pause', ({ pin } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    if (room.roundPhase === 'running') {
+      room.pausedElapsed += Date.now() - (room.roundStartedAt || Date.now());
+      room.roundStartedAt = null;
+      room.roundPhase = 'paused';
+      stopRoomTicker(room);
+    } else if (room.roundPhase === 'paused') {
+      room.roundPhase = 'running';
+      room.roundStartedAt = Date.now();
+      startRoomTicker(room);
+    }
+    broadcastRoom(room);
+  });
+
+  socket.on('host:add_time', ({ pin, seconds = 30 } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    room.timeLeft += Number(seconds) || 30;
+    broadcastRoom(room);
+  });
+
+  socket.on('host:stop_round', ({ pin } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    room.roundPhase = 'ended';
+    stopRoomTicker(room);
+    const state = serializeRoom(room);
+    io.to(`room:${room.pin}`).emit('room:round_ended', { roundIndex: room.roundIndex, state });
+    broadcastRoom(room);
+  });
+
+  socket.on('host:next_round', ({ pin } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    stopRoomTicker(room);
+
+    const allPlayers = Array.from(room.players.values());
+    const quota = getRoundQuota(room.roundIndex, allPlayers.length);
+
+    const rankedAlive = allPlayers
+      .filter((p) => p.alive && !p.banned)
+      .sort((a, b) => {
+        if (a.status === 'done' && b.status !== 'done') return -1;
+        if (b.status === 'done' && a.status !== 'done') return 1;
+        if (a.status === 'done' && b.status === 'done') return (a.roundTime ?? 999) - (b.roundTime ?? 999);
+        return b.progress - a.progress;
+      });
+
+    const survivorIds = new Set(rankedAlive.slice(0, quota).map((p) => p.id));
+
+    if (room.roundIndex >= ROUNDS_META.length - 1) {
+      room.roundPhase = 'ended';
+      room.tournamentFinished = true;
+      const state = serializeRoom(room);
+      io.to(`room:${room.pin}`).emit('room:tournament_finished', { state });
+      broadcastRoom(room);
+      return;
+    }
+
+    // Apply elimination cut & launch next round
+    for (const p of allPlayers) {
+      const survives = survivorIds.has(p.id) && !p.banned;
+      p.alive = survives;
+      p.status = survives ? 'playing' : 'eliminated';
+      p.progress = 0;
+      p.roundTime = null;
+    }
+
+    room.roundIndex += 1;
+    room.timeLeft = room.settings.roundDuration;
+    room.roundPhase = 'running';
+    room.roundStartedAt = Date.now();
+    room.pausedElapsed = 0;
+    startRoomTicker(room);
+
+    const state = serializeRoom(room);
+    io.to(`room:${room.pin}`).emit('room:round_started', { roundIndex: room.roundIndex, state });
+    broadcastRoom(room);
+  });
+
+  socket.on('host:reset_room', ({ pin } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    stopRoomTicker(room);
+    room.roundIndex = 0;
+    room.roundPhase = 'idle';
+    room.timeLeft = room.settings.roundDuration;
+    room.tournamentFinished = false;
+    room.pausedElapsed = 0;
+    room.roundStartedAt = null;
+    for (const p of room.players.values()) {
+      if (!p.banned) {
+        p.alive = true;
+        p.status = 'playing';
+        p.progress = 0;
+        p.roundTime = null;
+        p.totalTime = 0;
+        p.roundsCleared = 0;
+      }
+    }
+    const state = serializeRoom(room);
+    io.to(`room:${room.pin}`).emit('room:reset', { state });
+    broadcastRoom(room);
+  });
+
+  socket.on('host:ban_toggle', ({ pin, playerId } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    const p = room.players.get(playerId);
+    if (!p) return;
+    p.banned = !p.banned;
+    p.alive = !p.banned;
+    p.status = p.banned ? 'eliminated' : 'playing';
+    if (p.banned && p.socketId) {
+      io.to(p.socketId).emit('player:banned', {
+        reason: 'Bạn đã bị Host mời ra khỏi phòng Đấu Trường Happy Vivu.',
+      });
+    }
+    broadcastRoom(room);
+  });
+
+  socket.on('host:toggle_guests', ({ pin } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    room.settings.allowGuests = !room.settings.allowGuests;
+    broadcastRoom(room);
+  });
+
+  socket.on('host:close_room', ({ pin } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return;
+    stopRoomTicker(room);
+    io.to(`room:${room.pin}`).emit('room:closed', {
+      message: 'Host đã đóng phòng đấu trường này.',
+    });
+    rooms.delete(room.pin);
+  });
+
+  socket.on('player:progress', ({ pin, playerId, progress } = {}) => {
+    const room = rooms.get(String(pin));
+    if (!room || room.roundPhase !== 'running') return;
+    const p = room.players.get(playerId);
+    if (!p || !p.alive || p.banned || p.status === 'done') return;
+    const cleanPct = Math.max(0, Math.min(99, Math.round(Number(progress) || 0)));
+    if (cleanPct !== p.progress) {
+      p.progress = cleanPct;
+      broadcastRoom(room);
+    }
+  });
+
+  socket.on('player:complete', ({ pin, playerId } = {}, cb = () => {}) => {
+    const room = rooms.get(String(pin));
+    if (!room) return cb({ ok: false });
+    const p = room.players.get(playerId);
+    if (!p || !p.alive || p.banned) return cb({ ok: false });
+
+    if (p.status !== 'done') {
+      const elapsed = getElapsedSeconds(room);
+      const alreadyDone = Array.from(room.players.values()).filter(
+        (x) => x.alive && !x.banned && x.status === 'done'
+      ).length;
+      const quota = getRoundQuota(room.roundIndex, room.players.size);
+
+      p.progress = 100;
+      p.status = 'done';
+      p.roundTime = elapsed;
+      p.totalTime += elapsed;
+      p.roundsCleared = Math.max(p.roundsCleared, room.roundIndex + 1);
+
+      const rank = alreadyDone + 1;
+      const safe = rank <= quota;
+      broadcastRoom(room);
+      return cb({ ok: true, rank, roundTime: elapsed, safe });
+    }
+
+    const doneList = Array.from(room.players.values())
+      .filter((x) => x.alive && x.status === 'done')
+      .sort((a, b) => (a.roundTime ?? 999) - (b.roundTime ?? 999));
+    const rank = Math.max(1, doneList.findIndex((x) => x.id === p.id) + 1);
+    cb({ ok: true, rank, roundTime: p.roundTime, safe: true });
+  });
+
+  socket.on('disconnect', () => {
+    const { playerPin, playerId } = socket.data || {};
+    if (playerPin && playerId) {
+      const room = rooms.get(playerPin);
+      if (room && room.players.has(playerId)) {
+        if (room.roundPhase === 'idle') {
+          room.players.delete(playerId);
+        } else {
+          room.players.get(playerId).connected = false;
+        }
+        broadcastRoom(room);
+      }
+    }
+  });
+});
+
+// Serve built production website (dist/) when available
+if (fs.existsSync(DIST_DIR)) {
+  app.use(express.static(DIST_DIR));
+  app.get('/{*splat}', (_req, res) => {
+    res.sendFile(path.join(DIST_DIR, 'index.html'));
+  });
+} else {
+  app.get('/', (_req, res) => {
+    res.send('Đấu Trường Happy Vivu WebSocket Server is running. Run "npm run build" to serve the web app.');
+  });
+}
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n🚀 Đấu Trường Happy Vivu Online Server listening on http://localhost:${PORT}`);
+  console.log(`🌐 Configured Public Website Domain: ${PUBLIC_URL}`);
+  console.log(`🎮 Default Live Demo Room PIN: 795166\n`);
+});

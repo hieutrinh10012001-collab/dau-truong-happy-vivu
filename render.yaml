@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: dau-truong-happy-vivu
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PUBLIC_URL
+        value: https://happyvivu.game.com
