@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Zap,
   User,
@@ -10,33 +10,65 @@ import {
   Smile,
   ArrowRight,
   AlertTriangle,
-  Wifi,
-  WifiOff,
-  Globe,
+  LogOut,
 } from 'lucide-react';
 import { PRESET_AVATARS } from '../data/arenaConfig';
 import { sound } from '../utils/sound';
 
+function GoogleGIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path
+        fill="#FFC107"
+        d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
+      />
+      <path
+        fill="#FF3D00"
+        d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
+      />
+    </svg>
+  );
+}
+
 export default function HomeScreen({
-  defaultPin,
-  serverOnline,
+  initialUrlPin,
   onlineError,
+  googleClientId,
+  googleUser,
+  onGoogleLoginSuccess,
+  onGoogleSignOut,
   playerProfile,
   setPlayerProfile,
   onJoinRoom,
   onQuickHost,
   onOpenCustomHost,
 }) {
-  const [pin, setPin] = useState(defaultPin || '795166');
+  const [pin, setPin] = useState(initialUrlPin || '');
   const [authTab, setAuthTab] = useState('quick'); // 'quick' | 'guest'
-  const [editingQuick, setEditingQuick] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleError, setGoogleError] = useState('');
   const fileRef = useRef(null);
 
+  useEffect(() => {
+    if (initialUrlPin) {
+      setPin(initialUrlPin);
+    }
+  }, [initialUrlPin]);
+
   const isPinValid = /^\d{6}$/.test(pin.trim());
-  const isNameValid = playerProfile.name.trim().length >= 2;
-  const canJoin = isPinValid && isNameValid;
+  const isQuickReady = Boolean(googleUser?.googleVerified);
+  const isGuestReady = playerProfile.name.trim().length >= 2;
+  const canJoin = isPinValid && (authTab === 'quick' ? isQuickReady : isGuestReady);
 
   const handlePinChange = (e) => {
     const cleaned = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -55,8 +87,101 @@ export default function HomeScreen({
 
   const handleSavePhone = () => {
     sound.click();
+    try {
+      localStorage.setItem('hv_player_phone', playerProfile.phone || '');
+    } catch {
+      // ignore
+    }
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 1800);
+  };
+
+  const handleGoogleAuthClick = () => {
+    sound.click();
+    setGoogleError('');
+
+    const clientId = googleClientId || import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+    if (!clientId) {
+      setGoogleError(
+        'Chưa cấu hình GOOGLE_CLIENT_ID trên máy chủ. Quản trị viên hãy thêm biến môi trường GOOGLE_CLIENT_ID trong Render → Settings → Environment để kích hoạt đăng nhập Google.'
+      );
+      return;
+    }
+
+    if (!window.google?.accounts?.oauth2) {
+      setGoogleError('Đang tải dịch vụ Google Sign-In, vui lòng thử lại sau 2 giây.');
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'openid email profile',
+        prompt: 'select_account',
+        callback: async (tokenResponse) => {
+          if (tokenResponse?.error || !tokenResponse?.access_token) {
+            setGoogleLoading(false);
+            if (tokenResponse?.error !== 'access_denied') {
+              setGoogleError('Đăng nhập Google đã bị hủy hoặc không thành công.');
+            }
+            return;
+          }
+
+          try {
+            // Verify token with backend (falls back to direct Google userinfo if offline)
+            let user = null;
+            try {
+              const res = await fetch('/api/auth/google', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ accessToken: tokenResponse.access_token }),
+              });
+              if (res.ok) {
+                const json = await res.json();
+                if (json?.ok && json.user) user = json.user;
+              }
+            } catch {
+              // fallback below
+            }
+
+            if (!user) {
+              const gRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+              });
+              if (gRes.ok) {
+                const gData = await gRes.json();
+                user = {
+                  name: gData.name || gData.email?.split('@')[0] || 'Google User',
+                  email: gData.email || '',
+                  picture: gData.picture || null,
+                  googleVerified: true,
+                };
+              }
+            }
+
+            if (user) {
+              sound.snap();
+              onGoogleLoginSuccess(user);
+            } else {
+              setGoogleError('Không thể lấy thông tin tài khoản Google.');
+            }
+          } catch {
+            setGoogleError('Lỗi khi xác thực tài khoản Google.');
+          } finally {
+            setGoogleLoading(false);
+          }
+        },
+        error_callback: () => {
+          setGoogleLoading(false);
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    } catch {
+      setGoogleLoading(false);
+      setGoogleError('Không thể mở cửa sổ đăng nhập Google.');
+    }
   };
 
   const handleSubmit = (e) => {
@@ -70,26 +195,6 @@ export default function HomeScreen({
 
   return (
     <div className="home-wrapper">
-      {/* Online Status Pill */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          marginBottom: 14,
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-        }}
-      >
-        <span className={`badge ${serverOnline ? 'badge-emerald' : 'badge-orange'}`} style={{ padding: '5px 12px', fontSize: '0.75rem' }}>
-          {serverOnline ? <Wifi size={13} /> : <WifiOff size={13} />}
-          {serverOnline ? 'Multiplayer Online (WebSocket Sẵn Sàng)' : 'Chế độ Offline (Chơi đơn cục bộ)'}
-        </span>
-        <span className="badge badge-cyan" style={{ padding: '5px 12px', fontSize: '0.75rem' }}>
-          <Globe size={13} /> happyvivu.game.com
-        </span>
-      </div>
-
       <div className="glass-panel-orange join-card">
         {/* Happy Vivu Brand Logo */}
         <div className="brand-logo-wrap">
@@ -99,10 +204,10 @@ export default function HomeScreen({
             className="brand-logo-img"
           />
           <h1 className="brand-title">Đấu Trường Happy Vivu</h1>
-          <p className="brand-subtitle">Đấu trường trí tuệ loại trực tiếp • Nhiều người chơi Online</p>
+          <p className="brand-subtitle">Đấu trường trí tuệ loại trực tiếp</p>
         </div>
 
-        {onlineError && (
+        {(onlineError || googleError) && (
           <div
             style={{
               background: 'rgba(244, 63, 94, 0.16)',
@@ -112,32 +217,17 @@ export default function HomeScreen({
               padding: '9px 12px',
               fontSize: '0.78rem',
               marginBottom: 12,
-              lineHeight: 1.4,
+              lineHeight: 1.45,
             }}
           >
-            {onlineError}
+            {onlineError || googleError}
           </div>
         )}
 
         <form onSubmit={handleSubmit}>
-          {/* 6-Digit PIN */}
+          {/* 6-Digit PIN (no hardcoded room shortcut; user must type PIN from Host) */}
           <div className="pin-box-wrap">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <label className="field-label" style={{ marginBottom: 0 }}>
-                MÃ PIN PHÒNG (6 SỐ)
-              </label>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ padding: '2px 9px', fontSize: '0.7rem' }}
-                onClick={() => {
-                  sound.click();
-                  setPin(defaultPin || '795166');
-                }}
-              >
-                Phòng trực tiếp ({defaultPin || '795166'})
-              </button>
-            </div>
+            <label className="field-label">MÃ PIN PHÒNG (6 SỐ)</label>
             <input
               type="text"
               inputMode="numeric"
@@ -178,75 +268,132 @@ export default function HomeScreen({
 
           {authTab === 'quick' ? (
             <div className="profile-card-mini">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 10 }}>
-                <div
-                  className="avatar-dot"
-                  style={{
-                    width: 42,
-                    height: 42,
-                    fontSize: '1.15rem',
-                    background: currentAvatar.bg,
-                    border: '2px solid rgba(255, 138, 61, 0.7)',
-                  }}
-                >
-                  {playerProfile.avatarImg ? (
-                    <img
-                      src={playerProfile.avatarImg}
-                      alt="avatar"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    currentAvatar.label
-                  )}
-                </div>
+              {googleUser?.googleVerified ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 10 }}>
+                    <div
+                      className="avatar-dot"
+                      style={{
+                        width: 44,
+                        height: 44,
+                        fontSize: '1.1rem',
+                        background: currentAvatar.bg,
+                        border: '2px solid rgba(132, 204, 22, 0.75)',
+                      }}
+                    >
+                      {googleUser.picture ? (
+                        <img
+                          src={googleUser.picture}
+                          alt={googleUser.name}
+                          referrerPolicy="no-referrer"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        googleUser.name?.slice(0, 2).toUpperCase() || 'G'
+                      )}
+                    </div>
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {editingQuick ? (
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <strong
+                          style={{
+                            fontSize: '0.92rem',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {googleUser.name}
+                        </strong>
+                        <span className="badge badge-emerald-solid" style={{ fontSize: '0.65rem', padding: '2px 7px' }}>
+                          <CheckCircle2 size={11} /> Đã xác thực Google
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '0.74rem',
+                          color: 'var(--text-muted)',
+                          marginTop: 2,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {googleUser.email}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 5 }}>
+                      <button
+                        type="button"
+                        className="btn btn-navy btn-sm"
+                        onClick={handleGoogleAuthClick}
+                        disabled={googleLoading}
+                        title="Đổi tài khoản Google khác"
+                      >
+                        Đổi
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        style={{ padding: '6px 8px' }}
+                        onClick={() => {
+                          sound.click();
+                          onGoogleSignOut();
+                        }}
+                        title="Đăng xuất Google"
+                      >
+                        <LogOut size={13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8 }}>
                     <input
                       className="hv-input"
-                      style={{ padding: '6px 10px', fontSize: '0.84rem' }}
-                      value={playerProfile.name}
-                      onChange={(e) => setPlayerProfile((p) => ({ ...p, name: e.target.value }))}
-                      placeholder="Nhập biệt danh..."
-                      autoFocus
+                      style={{ padding: '8px 12px', fontSize: '0.82rem' }}
+                      placeholder="Số điện thoại / Zalo (nhận thưởng)"
+                      value={playerProfile.phone}
+                      onChange={(e) => setPlayerProfile((p) => ({ ...p, phone: e.target.value }))}
                     />
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: '0.92rem' }}>{playerProfile.name}</strong>
-                      <span className="badge badge-emerald-solid" style={{ fontSize: '0.65rem', padding: '2px 7px' }}>
-                        <CheckCircle2 size={11} /> Thành viên Vivu
-                      </span>
-                    </div>
-                  )}
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    {playerProfile.email}
+                    <button type="button" className="btn btn-navy btn-sm" onClick={handleSavePhone}>
+                      {savedNotice ? 'Đã lưu ✓' : 'Lưu'}
+                    </button>
                   </div>
+                </>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '6px 4px' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: 10 }}>
+                    Đăng nhập bằng tài khoản Google để xác thực tên, email và ảnh đại diện thi đấu
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGoogleAuthClick}
+                    disabled={googleLoading}
+                    style={{
+                      width: '100%',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 10,
+                      padding: '11px 16px',
+                      borderRadius: 10,
+                      border: '1px solid rgba(255, 255, 255, 0.22)',
+                      background: '#ffffff',
+                      color: '#0f172a',
+                      fontFamily: 'inherit',
+                      fontWeight: 800,
+                      fontSize: '0.88rem',
+                      cursor: googleLoading ? 'wait' : 'pointer',
+                      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)',
+                      transition: 'transform 0.15s ease',
+                    }}
+                  >
+                    <GoogleGIcon />
+                    {googleLoading ? 'Đang kết nối Google...' : 'Đăng nhập bằng tài khoản Google'}
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  className="btn btn-navy btn-sm"
-                  onClick={() => {
-                    sound.click();
-                    setEditingQuick((v) => !v);
-                  }}
-                >
-                  {editingQuick ? 'Xong' : 'Đổi'}
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  className="hv-input"
-                  style={{ padding: '8px 12px', fontSize: '0.82rem' }}
-                  placeholder="Số điện thoại / Zalo (nhận thưởng)"
-                  value={playerProfile.phone}
-                  onChange={(e) => setPlayerProfile((p) => ({ ...p, phone: e.target.value }))}
-                />
-                <button type="button" className="btn btn-navy btn-sm" onClick={handleSavePhone}>
-                  {savedNotice ? 'Đã lưu ✓' : 'Lưu'}
-                </button>
-              </div>
+              )}
             </div>
           ) : (
             <div style={{ marginBottom: 14 }}>
@@ -398,18 +545,17 @@ export default function HomeScreen({
             style={{
               textAlign: 'center',
               fontSize: '0.75rem',
-              color: isPinValid ? '#6ee7b7' : 'var(--text-muted)',
-              marginTop: 9,
+              fontWeight: 700,
+              color: 'var(--text-muted)',
+              marginTop: 10,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 5,
+              gap: 6,
             }}
           >
-            <KeyRound size={13} color={isPinValid ? '#34d399' : '#fbbf24'} />
-            {isPinValid
-              ? `Sẵn sàng tham gia phòng #${pin}`
-              : 'Vui lòng nhập đúng 6 số mã PIN phòng'}
+            <KeyRound size={13} color="#fbbf24" />
+            VUI LÒNG NHẬP ĐÚNG SỐ PIN PHÒNG
           </div>
         </form>
 
@@ -456,7 +602,7 @@ export default function HomeScreen({
       </div>
 
       <div style={{ marginTop: 14, fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-        Đấu Trường Happy Vivu — Vui Chu Du • happyvivu.game.com
+        Đấu Trường Happy Vivu — Vui Chu Du
       </div>
     </div>
   );

@@ -13,6 +13,7 @@ const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
 const PORT = Number(process.env.PORT) || 3001;
 const PUBLIC_URL = process.env.PUBLIC_URL || 'https://happyvivu.game.com';
+const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 
 const app = express();
 app.use(cors());
@@ -155,18 +156,21 @@ function serializeRoom(room) {
       name: p.name,
       initials: p.initials,
       color: p.color,
+      avatarUrl: p.avatarUrl || null,
       isBot: p.isBot,
       roundsCleared: p.roundsCleared,
       totalTime: p.totalTime,
     }));
 
-  // Strip heavy base64 avatarImg from large list broadcasts to keep bandwidth ultra-low
+  // Keep lightweight HTTPS avatar URLs (e.g. Google profile photos); strip heavy base64 strings
   const participants = allPlayers.map((p, idx) => ({
     id: p.id,
     slot: idx + 1,
     name: p.name,
     initials: p.initials,
     color: p.color,
+    avatarUrl: p.avatarUrl || null,
+    googleVerified: Boolean(p.googleVerified),
     isBot: p.isBot,
     isGuest: p.isGuest,
     connected: p.connected,
@@ -200,6 +204,7 @@ function serializeRoom(room) {
       name: p.name,
       initials: p.initials,
       color: p.color,
+      avatarUrl: p.avatarUrl || null,
       isBot: p.isBot,
       status: p.status,
       progress: p.progress,
@@ -305,10 +310,60 @@ function createRoomObject(settingsInput = {}, customPin = null) {
   return room;
 }
 
-// Seed 1 default live public room (795166) so first-time visitors can join immediately if desired
-createRoomObject({ botCount: 25, maxPlayers: 1000 }, '795166');
+// Rooms are created on demand by Host Command Center (no public hardcoded demo PIN)
 
 // REST API endpoints
+app.get('/api/config', (_req, res) => {
+  res.json({
+    googleClientId: GOOGLE_CLIENT_ID,
+  });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  try {
+    const { accessToken, credential } = req.body || {};
+
+    if (credential) {
+      const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      if (!r.ok) return res.status(401).json({ ok: false, error: 'Token Google không hợp lệ.' });
+      const data = await r.json();
+      if (GOOGLE_CLIENT_ID && data.aud !== GOOGLE_CLIENT_ID) {
+        return res.status(401).json({ ok: false, error: 'Sai Google Client ID.' });
+      }
+      return res.json({
+        ok: true,
+        user: {
+          name: data.name || data.email?.split('@')[0] || 'Google User',
+          email: data.email || '',
+          picture: data.picture || null,
+          googleVerified: true,
+        },
+      });
+    }
+
+    if (accessToken) {
+      const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!r.ok) return res.status(401).json({ ok: false, error: 'Không thể xác thực tài khoản Google.' });
+      const data = await r.json();
+      return res.json({
+        ok: true,
+        user: {
+          name: data.name || data.email?.split('@')[0] || 'Google User',
+          email: data.email || '',
+          picture: data.picture || null,
+          googleVerified: true,
+        },
+      });
+    }
+
+    return res.status(400).json({ ok: false, error: 'Thiếu thông tin xác thực Google.' });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: 'Lỗi kết nối máy chủ xác thực Google.' });
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
@@ -373,6 +428,10 @@ io.on('connection', (socket) => {
     const playerId = `p-${socket.id}`;
     const color = COLORS[room.players.size % COLORS.length];
 
+    const rawAvatar = typeof profile?.avatarUrl === 'string' && /^https?:\/\//i.test(profile.avatarUrl)
+      ? profile.avatarUrl.slice(0, 500)
+      : null;
+
     const playerObj = {
       id: playerId,
       socketId: socket.id,
@@ -382,6 +441,8 @@ io.on('connection', (socket) => {
       initials: getInitials(name),
       color,
       avatarId: profile?.avatarId || 'av1',
+      avatarUrl: rawAvatar,
+      googleVerified: Boolean(profile?.googleVerified),
       isBot: false,
       isGuest: Boolean(isGuest),
       connected: true,
@@ -675,6 +736,5 @@ if (fs.existsSync(DIST_DIR)) {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n🚀 Đấu Trường Happy Vivu Online Server listening on http://localhost:${PORT}`);
-  console.log(`🌐 Configured Public Website Domain: ${PUBLIC_URL}`);
-  console.log(`🎮 Default Live Demo Room PIN: 795166\n`);
+  console.log(`🌐 Configured Public Website Domain: ${PUBLIC_URL}\n`);
 });

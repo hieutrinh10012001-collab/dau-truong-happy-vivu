@@ -78,6 +78,7 @@ export default function LobbyScreen({
               <img
                 src={playerProfile.avatarImg}
                 alt="me"
+                referrerPolicy="no-referrer"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             ) : (
@@ -244,6 +245,14 @@ export default function LobbyScreen({
                     <img
                       src={playerProfile.avatarImg}
                       alt=""
+                      referrerPolicy="no-referrer"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : p.avatarUrl ? (
+                    <img
+                      src={p.avatarUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   ) : isMe ? (

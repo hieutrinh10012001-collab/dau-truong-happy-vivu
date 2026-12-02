@@ -142,7 +142,16 @@ export default function RoundResultView({
                 #{idx + 1}
               </span>
               <div className="avatar-dot" style={{ background: p.color }}>
-                {p.initials}
+                {p.avatarUrl ? (
+                  <img
+                    src={p.avatarUrl}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  p.initials
+                )}
               </div>
               <span style={{ flex: 1, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {p.name} {isMe && '(Bạn)'}

@@ -36,15 +36,40 @@ function getInitialPinFromUrl() {
   } catch {
     // ignore
   }
-  return '795166';
+  return '';
+}
+
+function loadSavedGoogleUser() {
+  try {
+    const raw = localStorage.getItem('hv_google_user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.googleVerified && parsed.email) return parsed;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function loadSavedPhone() {
+  try {
+    return localStorage.getItem('hv_player_phone') || '';
+  } catch {
+    return '';
+  }
 }
 
 export default function App() {
   const [view, setView] = useState('home'); // 'home' | 'lobby' | 'playing' | 'round_result' | 'final_podium' | 'host'
+  const [initialUrlPin] = useState(() => getInitialPinFromUrl());
   const [roomPin, setRoomPin] = useState(() => getInitialPinFromUrl());
   const [roomSettings, setRoomSettings] = useState(DEFAULT_SETTINGS);
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+
+  // Google Auth State
+  const [googleClientId, setGoogleClientId] = useState(import.meta.env.VITE_GOOGLE_CLIENT_ID || '');
+  const [googleUser, setGoogleUser] = useState(() => loadSavedGoogleUser());
 
   // WebSocket Online State
   const [serverOnline, setServerOnline] = useState(false);
@@ -58,13 +83,59 @@ export default function App() {
   const [volume, setVolume] = useState(0.55);
 
   // Player Profile
-  const [playerProfile, setPlayerProfile] = useState({
-    name: 'VivuGamer',
-    email: 'player@happyvivu.vn',
-    phone: '',
-    avatarId: 'av1',
-    avatarImg: null,
+  const [playerProfile, setPlayerProfile] = useState(() => {
+    const savedG = loadSavedGoogleUser();
+    return {
+      name: savedG?.name || '',
+      email: savedG?.email || '',
+      phone: loadSavedPhone(),
+      avatarId: 'av1',
+      avatarImg: savedG?.picture || null,
+      googleVerified: Boolean(savedG?.googleVerified),
+    };
   });
+
+  // Load runtime server config (including GOOGLE_CLIENT_ID set in Render Env Vars)
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cfg?.googleClientId) setGoogleClientId(cfg.googleClientId);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleGoogleLoginSuccess = useCallback((user) => {
+    setGoogleUser(user);
+    try {
+      localStorage.setItem('hv_google_user', JSON.stringify(user));
+    } catch {
+      // ignore
+    }
+    setPlayerProfile((p) => ({
+      ...p,
+      name: user.name,
+      email: user.email,
+      avatarImg: user.picture || p.avatarImg,
+      googleVerified: true,
+    }));
+  }, []);
+
+  const handleGoogleSignOut = useCallback(() => {
+    setGoogleUser(null);
+    try {
+      localStorage.removeItem('hv_google_user');
+    } catch {
+      // ignore
+    }
+    setPlayerProfile((p) => ({
+      ...p,
+      name: '',
+      email: '',
+      avatarImg: null,
+      googleVerified: false,
+    }));
+  }, []);
 
   // Match State (local offline fallback + synced from server when online)
   const [roundIndex, setRoundIndex] = useState(0);
@@ -504,15 +575,28 @@ export default function App() {
   // Join Room Handler
   const handleJoinRoom = async (pin, isGuest = false) => {
     setOnlineError('');
-    if (serverOnline) {
-      const res = await emitAck('player:join_room', {
-        pin,
-        profile: {
+    const activeProfile = !isGuest && googleUser?.googleVerified
+      ? {
+          name: googleUser.name,
+          email: googleUser.email,
+          phone: playerProfile.phone,
+          avatarId: playerProfile.avatarId,
+          avatarUrl: googleUser.picture || null,
+          googleVerified: true,
+        }
+      : {
           name: playerProfile.name,
           email: playerProfile.email,
           phone: playerProfile.phone,
           avatarId: playerProfile.avatarId,
-        },
+          avatarUrl: null,
+          googleVerified: false,
+        };
+
+    if (serverOnline) {
+      const res = await emitAck('player:join_room', {
+        pin,
+        profile: activeProfile,
         isGuest,
       });
 
@@ -628,12 +712,14 @@ export default function App() {
         const res = await emitAck('player:join_room', {
           pin: roomPin,
           profile: {
-            name: playerProfile.name,
-            email: playerProfile.email,
+            name: googleUser?.name || playerProfile.name || 'Host Happy Vivu',
+            email: googleUser?.email || playerProfile.email || '',
             phone: playerProfile.phone,
             avatarId: playerProfile.avatarId,
+            avatarUrl: googleUser?.picture || null,
+            googleVerified: Boolean(googleUser?.googleVerified),
           },
-          isGuest: false,
+          isGuest: !googleUser?.googleVerified,
         });
         if (res?.ok) {
           setMyPlayerId(res.playerId);
@@ -655,9 +741,12 @@ export default function App() {
       <div className="app-root">
         {view === 'home' && (
           <HomeScreen
-            defaultPin={roomPin}
-            serverOnline={serverOnline}
+            initialUrlPin={initialUrlPin}
             onlineError={onlineError}
+            googleClientId={googleClientId}
+            googleUser={googleUser}
+            onGoogleLoginSuccess={handleGoogleLoginSuccess}
+            onGoogleSignOut={handleGoogleSignOut}
             playerProfile={playerProfile}
             setPlayerProfile={setPlayerProfile}
             onJoinRoom={handleJoinRoom}
