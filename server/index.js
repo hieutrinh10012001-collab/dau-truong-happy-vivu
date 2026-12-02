@@ -12,7 +12,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
 const PORT = Number(process.env.PORT) || 3001;
-const PUBLIC_URL = process.env.PUBLIC_URL || 'https://happyvivu.game.com';
+const PUBLIC_URL = process.env.PUBLIC_URL || 'https://dautruong.happyvivu.com';
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 
 const app = express();
