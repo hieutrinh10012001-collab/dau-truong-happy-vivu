@@ -52,9 +52,17 @@ body,
   width: 100%;
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--text-primary);
-  background-color: var(--navy-950);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+html,
+body {
+  background-color: var(--navy-950);
+}
+
+#root {
+  background-color: transparent;
 }
 
 body {
@@ -1079,11 +1087,14 @@ body {
   --shadow-navy: 0 14px 36px rgba(15, 35, 75, 0.11);
 }
 
+[data-theme='light'],
 [data-theme='light'] body {
+  background-color: #f4f7fc;
   background:
     radial-gradient(ellipse 68% 55% at 12% 14%, rgba(255, 107, 26, 0.14) 0%, transparent 60%),
     radial-gradient(ellipse 60% 50% at 88% 84%, rgba(56, 189, 248, 0.13) 0%, transparent 62%),
     linear-gradient(155deg, #f6f8fd 0%, #edf2fa 52%, #f8f4ef 100%);
+  background-attachment: fixed;
   color: var(--text-primary);
 }
 
