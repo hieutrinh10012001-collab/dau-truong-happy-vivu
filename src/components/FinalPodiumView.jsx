@@ -6,7 +6,7 @@ export default function FinalPodiumView({ top10, onPlayAgain, onBackHome }) {
   const first = top10[0];
   const second = top10[1];
   const third = top10[2];
-  const rest = top10.slice(3, 10);
+  const rest = top10.slice(3, 5);
 
   return (
     <div
@@ -76,7 +76,7 @@ export default function FinalPodiumView({ top10, onPlayAgain, onBackHome }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
           <Trophy size={18} color="#fbbf24" />
           <h2 style={{ fontSize: '0.96rem', fontWeight: 900, letterSpacing: '0.03em' }}>
-            BỤC VINH QUANG TOP 10 CHUNG CUỘC
+            BỤC VINH QUANG TOP 5 CHUNG CUỘC
           </h2>
         </div>
 

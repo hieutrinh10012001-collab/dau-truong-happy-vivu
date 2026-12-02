@@ -17,7 +17,7 @@ export default function GuideModal({ onClose }) {
         </div>
 
         <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14, lineHeight: 1.5 }}>
-          Người chơi tranh tài tốc độ & trí tuệ qua <strong>5 vòng đấu loại trực tiếp</strong>. Hoàn thành càng nhanh, tổng thời gian tích lũy càng thấp để ghi danh trên <strong>Bục Vinh Quang Top 10 Chung Cuộc</strong>!
+          Tối đa <strong>100 thí sinh</strong> tranh tài tốc độ & trí tuệ qua <strong>5 vòng đấu loại trực tiếp</strong> (Top 50 → Top 25 → Top 15 → Top 10 → Top 5) để ghi danh trên <strong>Bục Vinh Quang Top 5 Chung Cuộc</strong>!
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

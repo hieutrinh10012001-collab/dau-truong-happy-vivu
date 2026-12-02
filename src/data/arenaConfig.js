@@ -5,7 +5,7 @@ export const ROUNDS_CONFIG = [
     name: 'Jigsaw Shift',
     tier: 'Chiến Binh',
     shortDesc: 'Ghép các mảnh theo khớp nối cạnh để hoàn thiện bức ảnh.',
-    defaultQuota: 1000,
+    defaultQuota: 50,
     duration: 300,
     accent: '#ff6b1a',
     controls: [
@@ -20,7 +20,7 @@ export const ROUNDS_CONFIG = [
     name: 'Cyber Liquid Tubes',
     tier: 'Chiến Binh',
     shortDesc: 'Rót phân loại chất lỏng để mỗi ống chỉ chứa 1 màu đồng nhất.',
-    defaultQuota: 500,
+    defaultQuota: 25,
     duration: 300,
     accent: '#38bdf8',
     controls: [
@@ -35,7 +35,7 @@ export const ROUNDS_CONFIG = [
     name: 'Tetris Sprint',
     tier: 'Chiến Binh',
     shortDesc: 'Xếp gạch xóa đủ số hàng mục tiêu nhanh nhất.',
-    defaultQuota: 150,
+    defaultQuota: 15,
     duration: 300,
     accent: '#fbbf24',
     controls: [
@@ -50,7 +50,7 @@ export const ROUNDS_CONFIG = [
     name: 'Unblock Matrix',
     tier: 'Chiến Binh',
     shortDesc: 'Trượt các khối chắn đường để đưa Khối Cam-Đỏ thoát ra cửa phải.',
-    defaultQuota: 50,
+    defaultQuota: 10,
     duration: 300,
     accent: '#f43f5e',
     controls: [
@@ -65,7 +65,7 @@ export const ROUNDS_CONFIG = [
     name: 'Memory Match',
     tier: 'Chiến Binh',
     shortDesc: 'Lật mở và ghép đúng toàn bộ các cặp thẻ biểu tượng.',
-    defaultQuota: 10,
+    defaultQuota: 5,
     duration: 300,
     accent: '#34d399',
     controls: [
@@ -142,12 +142,9 @@ export function generatePin() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
-export function getRoundQuota(roundIndex, totalParticipants) {
+export function getRoundQuota(roundIndex) {
   const r = ROUNDS_CONFIG[roundIndex] || ROUNDS_CONFIG[0];
-  const total = Math.max(2, totalParticipants);
-  const ratios = [0.75, 0.5, 0.3, 0.18, 0.08];
-  const scaled = Math.max(5, Math.min(r.defaultQuota, Math.round(total * ratios[roundIndex])));
-  return Math.min(total, scaled);
+  return r.defaultQuota;
 }
 
 export function formatClock(sec) {

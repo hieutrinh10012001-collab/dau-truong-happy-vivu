@@ -77,8 +77,8 @@ export default function HostCommandCenter({
     setTimeout(() => setCopied(''), 1700);
   };
 
-  // Build 250 matrix slots (25x10)
-  const matrixCount = 250;
+  // Build 100 matrix slots (20x5) matching 100-player room capacity
+  const matrixCount = 100;
   const matrixSlots = Array.from({ length: matrixCount }, (_, idx) => {
     const p = participants[idx];
     return {
@@ -444,7 +444,7 @@ export default function HostCommandCenter({
               <div style={{ fontWeight: 900, fontSize: '0.88rem', letterSpacing: '0.04em' }}>
                 LIVE PLAYER MATRIX
               </div>
-              <span className="badge badge-cyan mono">250 Ô (25×10)</span>
+              <span className="badge badge-cyan mono">100 Ô (20×5)</span>
             </div>
 
             <div className="matrix-grid">

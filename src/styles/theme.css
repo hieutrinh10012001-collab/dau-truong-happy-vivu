@@ -698,9 +698,9 @@ body {
 
 .matrix-grid {
   display: grid;
-  grid-template-columns: repeat(25, minmax(0, 1fr));
-  gap: 3px;
-  padding: 10px;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 5px;
+  padding: 12px;
   background: rgba(4, 10, 24, 0.85);
   border-radius: 12px;
   border: 1px solid rgba(110, 155, 225, 0.18);

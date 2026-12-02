@@ -19,8 +19,8 @@ import GuideModal from './components/GuideModal';
 import AudioDock from './components/AudioDock';
 
 const DEFAULT_SETTINGS = {
-  botCount: 25,
-  maxPlayers: 1000,
+  botCount: 0,
+  maxPlayers: 100,
   jigsawGrid: 4,
   tetrisTarget: 15,
   memoryPairs: 20,

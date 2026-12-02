@@ -26,17 +26,17 @@ export default function CustomRoomModal({ initialSettings, onClose, onCreate }) 
             <label className="field-label">BOT AI HỖ TRỢ (BÊN CẠNH NGƯỜI CHƠI THẬT ONLINE)</label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
               {[
-                { n: 0, label: '0 Bot (100% Người thật)' },
-                { n: 25, label: '+25 Bot' },
-                { n: 100, label: '+100 Bot' },
-                { n: 249, label: '+249 Bot' },
+                { n: 0, label: '0 Bot (Người thật)' },
+                { n: 20, label: '+20 Bot' },
+                { n: 50, label: '+50 Bot' },
+                { n: 99, label: '+99 Bot' },
               ].map((opt) => (
                 <button
                   key={opt.n}
                   type="button"
                   className={`btn btn-sm ${settings.botCount === opt.n ? 'btn-orange' : 'btn-navy'}`}
                   style={{ fontSize: '0.73rem', padding: '7px 6px' }}
-                  onClick={() => setSettings((s) => ({ ...s, botCount: opt.n, maxPlayers: 1000 }))}
+                  onClick={() => setSettings((s) => ({ ...s, botCount: opt.n, maxPlayers: 100 }))}
                 >
                   {opt.label}
                 </button>

@@ -29,11 +29,11 @@ const io = new Server(server, {
 });
 
 const ROUNDS_META = [
-  { id: 1, key: 'jigsaw', name: 'Jigsaw Shift', defaultQuota: 1000 },
-  { id: 2, key: 'tubes', name: 'Cyber Liquid Tubes', defaultQuota: 500 },
-  { id: 3, key: 'tetris', name: 'Tetris Sprint', defaultQuota: 150 },
-  { id: 4, key: 'unblock', name: 'Unblock Matrix', defaultQuota: 50 },
-  { id: 5, key: 'memory', name: 'Memory Match', defaultQuota: 10 },
+  { id: 1, key: 'jigsaw', name: 'Jigsaw Shift', defaultQuota: 50 },
+  { id: 2, key: 'tubes', name: 'Cyber Liquid Tubes', defaultQuota: 25 },
+  { id: 3, key: 'tetris', name: 'Tetris Sprint', defaultQuota: 15 },
+  { id: 4, key: 'unblock', name: 'Unblock Matrix', defaultQuota: 10 },
+  { id: 5, key: 'memory', name: 'Memory Match', defaultQuota: 5 },
 ];
 
 const BOT_NAMES = [
@@ -53,7 +53,7 @@ const COLORS = [
 
 const DEFAULT_SETTINGS = {
   botCount: 0, // Pure real online players by default; Host can add AI bots in Custom Room
-  maxPlayers: 1000,
+  maxPlayers: 100,
   jigsawGrid: 4,
   tetrisTarget: 15,
   memoryPairs: 20,
@@ -84,13 +84,9 @@ function getInitials(name = 'HV') {
   );
 }
 
-function getRoundQuota(roundIndex, totalParticipants) {
+function getRoundQuota(roundIndex) {
   const meta = ROUNDS_META[roundIndex] || ROUNDS_META[0];
-  const total = Math.max(1, totalParticipants);
-  if (total <= 10) return total;
-  const ratios = [0.75, 0.5, 0.3, 0.18, 0.1];
-  const scaled = Math.max(2, Math.min(meta.defaultQuota, Math.round(total * ratios[roundIndex])));
-  return Math.min(total, scaled);
+  return meta.defaultQuota;
 }
 
 function spawnBots(count) {
