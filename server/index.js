@@ -5,6 +5,7 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import { HAPPY_VIVU_STAFF_PHOTOS } from './staffPhotos.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -66,18 +67,13 @@ const DEFAULT_SETTINGS = {
   allowGuests: true,
 };
 
-const VIETNAM_LANDMARKS = [
+// Vòng 5 (Jigsaw Shift) uses Happy Vivu staff photos streamed directly from AppSheet (with Vietnam landmarks fallback)
+const FALLBACK_LANDMARKS = [
   { name: 'Vịnh Hạ Long', url: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=900&q=80' },
   { name: 'Phố Cổ Hội An', url: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=80' },
   { name: 'Cầu Vàng Đà Nẵng', url: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=900&q=80' },
-  { name: 'Ruộng bậc thang Sa Pa', url: 'https://images.unsplash.com/photo-1504457047772-27faf1c00561?auto=format&fit=crop&w=900&q=80' },
-  { name: 'Tràng An Ninh Bình', url: 'https://images.unsplash.com/photo-1557750255-c76072a7aad1?auto=format&fit=crop&w=900&q=80' },
-  { name: 'TP. Hồ Chí Minh', url: 'https://images.unsplash.com/photo-1583417267826-aebc4d1542e1?auto=format&fit=crop&w=900&q=80' },
-  { name: 'Hà Nội Cổ Kính', url: 'https://images.unsplash.com/photo-1509030450996-dd1a26dda07a?auto=format&fit=crop&w=900&q=80' },
-  { name: 'Đà Lạt Mộng Mơ', url: 'https://images.unsplash.com/photo-1570366583862-f91883984fde?auto=format&fit=crop&w=900&q=80' },
-  { name: 'Phú Quốc Biển Xanh', url: 'https://images.unsplash.com/photo-1537956965359-7573183d1f57?auto=format&fit=crop&w=900&q=80' },
-  { name: 'Cố Đô Huế', url: 'https://images.unsplash.com/photo-1555921015-5532091f6026?auto=format&fit=crop&w=900&q=80' },
 ];
+const JIGSAW_PHOTOS = HAPPY_VIVU_STAFF_PHOTOS;
 
 /** @type {Map<string, any>} */
 const rooms = new Map();
@@ -213,7 +209,7 @@ function serializeRoom(room) {
     timeLeft: room.timeLeft,
     tournamentFinished: room.tournamentFinished,
     jigsawImageIndex: room.jigsawImageIndex,
-    jigsawImageName: VIETNAM_LANDMARKS[room.jigsawImageIndex]?.name || 'Việt Nam',
+    jigsawImageName: JIGSAW_PHOTOS[room.jigsawImageIndex]?.name || 'Nhân sự Happy Vivu',
     stats: {
       total: allPlayers.length,
       alive,
@@ -342,7 +338,7 @@ function createRoomObject(settingsInput = {}, customPin = null) {
     roundStartedAt: null,
     pausedElapsed: 0,
     tournamentFinished: false,
-    jigsawImageIndex: Math.floor(Math.random() * VIETNAM_LANDMARKS.length),
+    jigsawImageIndex: Math.floor(Math.random() * JIGSAW_PHOTOS.length),
     players,
     tickInterval: null,
     broadcastTimer: null,
@@ -399,7 +395,7 @@ setInterval(() => {
 app.get('/api/jigsaw-image/:idx', async (req, res) => {
   const rawIdx = Number(req.params.idx);
   const idx = Number.isFinite(rawIdx)
-    ? ((Math.floor(rawIdx) % VIETNAM_LANDMARKS.length) + VIETNAM_LANDMARKS.length) % VIETNAM_LANDMARKS.length
+    ? ((Math.floor(rawIdx) % JIGSAW_PHOTOS.length) + JIGSAW_PHOTOS.length) % JIGSAW_PHOTOS.length
     : 0;
 
   const cached = imageCache.get(idx);
@@ -410,19 +406,29 @@ app.get('/api/jigsaw-image/:idx', async (req, res) => {
     return res.send(cached.buf);
   }
 
-  const target = VIETNAM_LANDMARKS[idx];
+  const target = JIGSAW_PHOTOS[idx];
   try {
-    const upstream = await fetch(target.url, { signal: AbortSignal.timeout(8000) });
-    if (!upstream.ok) return res.status(502).send('Failed to load landmark image');
+    let upstream = await fetch(target.url, { signal: AbortSignal.timeout(9000) });
+    if (!upstream.ok) {
+      // Fallback gracefully if an upstream AppSheet image is temporarily unavailable
+      const fb = FALLBACK_LANDMARKS[idx % FALLBACK_LANDMARKS.length];
+      upstream = await fetch(fb.url, { signal: AbortSignal.timeout(8000) });
+    }
+    if (!upstream.ok) return res.status(502).send('Failed to load staff image');
     const contentType = upstream.headers.get('content-type') || 'image/jpeg';
     const buf = Buffer.from(await upstream.arrayBuffer());
+    // Keep cache bounded to 20 most recent images (~3 MB RAM max) for 24/7 stability
+    if (imageCache.size >= 20) {
+      const oldestKey = imageCache.keys().next().value;
+      if (oldestKey !== undefined) imageCache.delete(oldestKey);
+    }
     imageCache.set(idx, { buf, contentType, cachedAt: Date.now() });
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('Access-Control-Allow-Origin', '*');
     return res.send(buf);
   } catch {
-    return res.status(502).send('Error fetching landmark image');
+    return res.status(502).send('Error fetching staff image');
   }
 });
 
@@ -774,6 +780,7 @@ io.on('connection', (socket) => {
     room.roundPhase = 'idle';
     room.timeLeft = room.settings.roundDuration;
     room.tournamentFinished = false;
+    room.jigsawImageIndex = Math.floor(Math.random() * JIGSAW_PHOTOS.length);
     room.pausedElapsed = 0;
     room.roundStartedAt = null;
     for (const p of room.players.values()) {

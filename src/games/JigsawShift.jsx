@@ -1,19 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { Eye, EyeOff, Shuffle, MapPin, Layers } from 'lucide-react';
+import { Eye, EyeOff, Shuffle, Users, Layers } from 'lucide-react';
 import { sound } from '../utils/sound';
 
-const LANDMARK_NAMES = [
-  'Vịnh Hạ Long',
-  'Phố Cổ Hội An',
-  'Cầu Vàng Đà Nẵng',
-  'Ruộng bậc thang Sa Pa',
-  'Tràng An Ninh Bình',
-  'TP. Hồ Chí Minh',
-  'Hà Nội Cổ Kính',
-  'Đà Lạt Mộng Mơ',
-  'Phú Quốc Biển Xanh',
-  'Cố Đô Huế',
-];
+const TOTAL_STAFF_COUNT = 60;
 
 // Draw a classic interlocking jigsaw piece path on a 2D canvas context
 function traceJigsawPath(ctx, ox, oy, cell, edges) {
@@ -163,10 +152,10 @@ export default function JigsawShift({
   onComplete,
 }) {
   const [resolvedIdx] = useState(() =>
-    typeof imageIndex === 'number' ? imageIndex : Math.floor(Math.random() * LANDMARK_NAMES.length)
+    typeof imageIndex === 'number' ? imageIndex : Math.floor(Math.random() * TOTAL_STAFF_COUNT)
   );
   const effectiveIdx = typeof imageIndex === 'number' ? imageIndex : resolvedIdx;
-  const landmarkLabel = imageName || LANDMARK_NAMES[effectiveIdx % LANDMARK_NAMES.length] || 'Việt Nam';
+  const staffLabel = imageName || 'Nhân sự Happy Vivu';
 
   const [pieces, setPieces] = useState([]);
   const [trayOrder, setTrayOrder] = useState([]);
@@ -275,7 +264,8 @@ export default function JigsawShift({
         const ctx = off.getContext('2d');
         const side = Math.min(img.width, img.height);
         const sx = (img.width - side) / 2;
-        const sy = (img.height - side) / 2;
+        // Top-weighted portrait crop so staff faces & heads are framed cleanly inside the square
+        const sy = img.height > img.width ? Math.round((img.height - side) * 0.16) : (img.height - side) / 2;
         ctx.drawImage(img, sx, sy, side, side, 0, 0, boardPx, boardPx);
         sliceFromCanvas(off, url);
       };
@@ -641,13 +631,14 @@ export default function JigsawShift({
         {showGhost && previewUrl && (
           <img
             src={previewUrl}
-            alt={landmarkLabel}
+            alt={staffLabel}
             style={{
               position: 'absolute',
               inset: 0,
               width: '100%',
               height: '100%',
               objectFit: 'cover',
+              objectPosition: '50% 16%',
               opacity: 0.28,
               borderRadius: 10,
               pointerEvents: 'none',
@@ -734,7 +725,7 @@ export default function JigsawShift({
               fontSize: '0.86rem',
             }}
           >
-            <span>Đang tải & cắt {totalPieces} mảnh ghép ({landmarkLabel})...</span>
+            <span>Đang tải & cắt {totalPieces} mảnh ghép (Nhân sự Happy Vivu)...</span>
           </div>
         )}
       </div>
@@ -847,7 +838,7 @@ export default function JigsawShift({
       {/* Bottom Utility Bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
         <span className="badge badge-cyan" style={{ fontSize: '0.73rem' }}>
-          <MapPin size={12} /> {landmarkLabel} ({gridSize}×{gridSize})
+          <Users size={12} /> {showGhost ? `Nhân sự: ${staffLabel}` : 'Nhân sự Happy Vivu'} ({gridSize}×{gridSize})
         </span>
         <span className="badge badge-orange mono" style={{ fontSize: '0.73rem' }}>
           <Layers size={12} /> Khớp nối: {mergedConnections} / {totalPieces - 1}
