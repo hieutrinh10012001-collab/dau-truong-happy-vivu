@@ -168,8 +168,12 @@ export default function App() {
   const roundStartRef = useRef(Date.now());
   const viewRef = useRef(view);
   const myPlayerIdRef = useRef(myPlayerId);
+  const roomPinRef = useRef(roomPin);
+  const isOnlineSessionRef = useRef(isOnlineSession);
   viewRef.current = view;
   myPlayerIdRef.current = myPlayerId;
+  roomPinRef.current = roomPin;
+  isOnlineSessionRef.current = isOnlineSession;
 
   // Apply authoritative room state received from WebSocket server
   const applyServerState = useCallback((state) => {
@@ -187,7 +191,25 @@ export default function App() {
   useEffect(() => {
     const sock = getSocket();
 
-    const onConnect = () => setServerOnline(true);
+    const onConnect = () => {
+      setServerOnline(true);
+      // Automatically recover active Host or Player room session after any Wi-Fi/4G blip
+      if (isOnlineSessionRef.current && roomPinRef.current) {
+        if (viewRef.current === 'host') {
+          sock.emit('host:attach', { pin: roomPinRef.current }, (res) => {
+            if (res?.ok && res.state) applyServerState(res.state);
+          });
+        } else if (myPlayerIdRef.current && myPlayerIdRef.current !== 'me') {
+          sock.emit(
+            'player:rejoin',
+            { pin: roomPinRef.current, playerId: myPlayerIdRef.current },
+            (res) => {
+              if (res?.ok && res.state) applyServerState(res.state);
+            }
+          );
+        }
+      }
+    };
     const onDisconnect = () => setServerOnline(false);
 
     const onRoomState = (state) => {

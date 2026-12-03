@@ -8,25 +8,28 @@ export function getSocket() {
   if (!socketInstance) {
     socketInstance = io(WS_URL, {
       transports: ['websocket', 'polling'],
-      reconnectionAttempts: 8,
-      reconnectionDelay: 1200,
-      timeout: 5000,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 6000,
+      randomizationFactor: 0.35,
+      timeout: 12000,
     });
   }
   return socketInstance;
 }
 
-export function emitAck(event, payload = {}, timeoutMs = 4500) {
+export function emitAck(event, payload = {}, timeoutMs = 8000) {
   const sock = getSocket();
   return new Promise((resolve) => {
     if (!sock.connected) {
-      return resolve({ ok: false, offline: true, error: 'Chưa kết nối được tới máy chủ WebSocket.' });
+      return resolve({ ok: false, offline: true, error: 'Đang kết nối lại máy chủ, vui lòng thử lại sau giây lát.' });
     }
     let settled = false;
     const timer = setTimeout(() => {
       if (!settled) {
         settled = true;
-        resolve({ ok: false, error: 'Hết thời gian phản hồi từ máy chủ.' });
+        resolve({ ok: false, error: 'Máy chủ phản hồi chậm, vui lòng thử lại.' });
       }
     }, timeoutMs);
 

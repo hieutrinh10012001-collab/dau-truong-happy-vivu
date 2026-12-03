@@ -25,7 +25,11 @@ const io = new Server(server, {
     origin: '*',
     methods: ['GET', 'POST'],
   },
-  maxHttpBufferSize: 2e6,
+  maxHttpBufferSize: 1e6,
+  pingInterval: 25000,
+  pingTimeout: 20000,
+  connectTimeout: 10000,
+  perMessageDeflate: false, // Lower CPU overhead at 100+ concurrent players
 });
 
 const ROUNDS_META = [
@@ -77,6 +81,14 @@ const VIETNAM_LANDMARKS = [
 
 /** @type {Map<string, any>} */
 const rooms = new Map();
+
+// Bounded in-memory cache for the 10 Vietnam landmark JPEGs (prevents 100x upstream fetches)
+/** @type {Map<number, { buf: Buffer, contentType: string, cachedAt: number }>} */
+const imageCache = new Map();
+const IMAGE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const ROOM_IDLE_TTL_MS = 2 * 60 * 60 * 1000; // Clean up abandoned rooms after 2 hours
+const ENDED_ROOM_TTL_MS = 30 * 60 * 1000;    // Clean up finished rooms after 30 minutes
+const startedAt = Date.now();
 
 function generatePin() {
   for (let i = 0; i < 30; i++) {
@@ -228,7 +240,24 @@ function serializeRoom(room) {
 }
 
 function broadcastRoom(room) {
+  room.lastActivityAt = Date.now();
+  if (room.broadcastTimer) {
+    clearTimeout(room.broadcastTimer);
+    room.broadcastTimer = null;
+  }
   io.to(`room:${room.pin}`).emit('room:state', serializeRoom(room));
+}
+
+// Coalesce high-frequency progress updates (max 4 broadcasts/sec per room at 100 CCU)
+function scheduleBroadcastRoom(room, delayMs = 250) {
+  room.lastActivityAt = Date.now();
+  if (room.broadcastTimer) return;
+  room.broadcastTimer = setTimeout(() => {
+    room.broadcastTimer = null;
+    if (rooms.has(room.pin)) {
+      io.to(`room:${room.pin}`).emit('room:state', serializeRoom(room));
+    }
+  }, delayMs);
 }
 
 function getElapsedSeconds(room) {
@@ -316,12 +345,35 @@ function createRoomObject(settingsInput = {}, customPin = null) {
     jigsawImageIndex: Math.floor(Math.random() * VIETNAM_LANDMARKS.length),
     players,
     tickInterval: null,
+    broadcastTimer: null,
     createdAt: Date.now(),
+    lastActivityAt: Date.now(),
   };
 
   rooms.set(pin, room);
   return room;
 }
+
+// Periodic 24/7 Garbage Collector: cleans up abandoned/finished rooms & expired image cache
+setInterval(() => {
+  const now = Date.now();
+  for (const [pin, room] of rooms.entries()) {
+    const activeHumans = Array.from(room.players.values()).filter((p) => !p.isBot && p.connected).length;
+    const idleMs = now - (room.lastActivityAt || room.createdAt);
+    const shouldExpireEnded = room.tournamentFinished && idleMs > ENDED_ROOM_TTL_MS;
+    const shouldExpireIdle = activeHumans === 0 && idleMs > ROOM_IDLE_TTL_MS;
+    if (shouldExpireEnded || shouldExpireIdle) {
+      stopRoomTicker(room);
+      if (room.broadcastTimer) clearTimeout(room.broadcastTimer);
+      rooms.delete(pin);
+    }
+  }
+  for (const [idx, entry] of imageCache.entries()) {
+    if (now - entry.cachedAt > IMAGE_CACHE_TTL_MS) {
+      imageCache.delete(idx);
+    }
+  }
+}, 10 * 60 * 1000).unref();
 
 // Rooms are created on demand by Host Command Center (no public hardcoded demo PIN)
 
@@ -331,12 +383,22 @@ app.get('/api/jigsaw-image/:idx', async (req, res) => {
   const idx = Number.isFinite(rawIdx)
     ? ((Math.floor(rawIdx) % VIETNAM_LANDMARKS.length) + VIETNAM_LANDMARKS.length) % VIETNAM_LANDMARKS.length
     : 0;
+
+  const cached = imageCache.get(idx);
+  if (cached && Date.now() - cached.cachedAt < IMAGE_CACHE_TTL_MS) {
+    res.setHeader('Content-Type', cached.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return res.send(cached.buf);
+  }
+
   const target = VIETNAM_LANDMARKS[idx];
   try {
-    const upstream = await fetch(target.url);
+    const upstream = await fetch(target.url, { signal: AbortSignal.timeout(8000) });
     if (!upstream.ok) return res.status(502).send('Failed to load landmark image');
     const contentType = upstream.headers.get('content-type') || 'image/jpeg';
     const buf = Buffer.from(await upstream.arrayBuffer());
+    imageCache.set(idx, { buf, contentType, cachedAt: Date.now() });
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -397,15 +459,22 @@ app.post('/api/auth/google', async (req, res) => {
   }
 });
 
-app.get('/api/health', (_req, res) => {
+const sendHealth = (_req, res) => {
+  const mem = process.memoryUsage();
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     ok: true,
     service: 'Đấu Trường Happy Vivu Online',
-    domain: PUBLIC_URL,
+    uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
     activeRooms: rooms.size,
     onlineConnections: io.engine.clientsCount,
+    memoryMB: Math.round(mem.rss / (1024 * 1024)),
   });
-});
+};
+
+app.get('/api/health', sendHealth);
+app.head('/api/health', (_req, res) => res.status(200).end());
+app.get('/healthz', sendHealth);
 
 app.get('/api/rooms', (_req, res) => {
   const list = Array.from(rooms.values()).map((r) => ({
@@ -496,6 +565,22 @@ io.on('connection', (socket) => {
 
     const state = serializeRoom(room);
     cb({ ok: true, playerId, state });
+    broadcastRoom(room);
+  });
+
+  // Seamless auto-rejoin when a player's mobile/Wi-Fi reconnects mid-match
+  socket.on('player:rejoin', ({ pin, playerId } = {}, cb = () => {}) => {
+    const room = rooms.get(String(pin || '').trim());
+    if (!room) return cb({ ok: false });
+    const existing = room.players.get(playerId);
+    if (!existing || existing.banned) return cb({ ok: false });
+    existing.socketId = socket.id;
+    existing.connected = true;
+    socket.join(`room:${room.pin}`);
+    socket.data.playerPin = room.pin;
+    socket.data.playerId = playerId;
+    const state = serializeRoom(room);
+    cb({ ok: true, state });
     broadcastRoom(room);
   });
 
@@ -703,7 +788,7 @@ io.on('connection', (socket) => {
     const cleanPct = Math.max(0, Math.min(99, Math.round(Number(progress) || 0)));
     if (cleanPct !== p.progress) {
       p.progress = cleanPct;
-      broadcastRoom(room);
+      scheduleBroadcastRoom(room, 250);
     }
   });
 
@@ -808,10 +893,27 @@ app.get('/terms', (_req, res) => {
 </html>`);
 });
 
-// Serve built production website (dist/) when available
+// Serve built production website (dist/) with optimal browser caching headers
 if (fs.existsSync(DIST_DIR)) {
-  app.use(express.static(DIST_DIR));
+  app.use(
+    '/assets',
+    express.static(path.join(DIST_DIR, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+    })
+  );
+  app.use(
+    express.static(DIST_DIR, {
+      maxAge: '1h',
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+      },
+    })
+  );
   app.get('/{*splat}', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(DIST_DIR, 'index.html'));
   });
 } else {
@@ -820,7 +922,30 @@ if (fs.existsSync(DIST_DIR)) {
   });
 }
 
+// 24/7 Resilience: never crash the entire arena on an unexpected transient error
+process.on('uncaughtException', (err) => {
+  console.error('[24/7 Guard] Uncaught exception:', err?.message || err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[24/7 Guard] Unhandled promise rejection:', reason);
+});
+
+// Graceful shutdown for zero-downtime Render redeploys
+const gracefulShutdown = (signal) => {
+  console.log(`\n[Shutdown] Received ${signal}, closing rooms and server gracefully...`);
+  for (const room of rooms.values()) {
+    stopRoomTicker(room);
+    if (room.broadcastTimer) clearTimeout(room.broadcastTimer);
+  }
+  io.close(() => {
+    server.close(() => process.exit(0));
+  });
+  setTimeout(() => process.exit(0), 5000).unref();
+};
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🚀 Đấu Trường Happy Vivu Online Server listening on http://localhost:${PORT}`);
+  console.log(`\n🚀 Đấu Trường Happy Vivu Online Server (24/7 Ready) listening on http://localhost:${PORT}`);
   console.log(`🌐 Configured Public Website Domain: ${PUBLIC_URL}\n`);
 });
