@@ -1147,10 +1147,52 @@ body {
   gap: 8px;
 }
 .podium-card.first {
-  background: linear-gradient(180deg, rgba(255, 155, 40, 0.26) 0%, rgba(16, 34, 68, 0.94) 100%);
-  border: 2px solid #fbbf24;
-  box-shadow: 0 0 34px rgba(251, 191, 36, 0.25);
+  background: linear-gradient(180deg, rgba(255, 168, 38, 0.30) 0%, rgba(16, 34, 68, 0.96) 100%);
+  border: 2.5px solid #fbbf24;
+  box-shadow: 0 0 36px rgba(251, 191, 36, 0.42), inset 0 0 22px rgba(251, 191, 36, 0.16);
   padding-top: 26px;
+  position: relative;
+  overflow: hidden;
+  animation: top1BorderGlow 2.2s ease-in-out infinite;
+}
+
+.podium-card.first::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(115deg, transparent 35%, rgba(254, 240, 138, 0.22) 50%, transparent 65%);
+  animation: top1Sweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Glowing Top #1 Row on Round Leaderboard */
+.lb-row.is-top1 {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(255, 107, 26, 0.12), rgba(14, 30, 62, 0.85));
+  border: 1.5px solid #fbbf24;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.32), inset 0 0 12px rgba(251, 191, 36, 0.12);
+  animation: top1BorderGlow 2.2s ease-in-out infinite;
+}
+
+[data-theme='light'] .lb-row.is-top1 {
+  background: linear-gradient(90deg, #fef3c7 0%, #fff7ed 60%, #ffffff 100%);
+  border-color: #f59e0b;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+}
+
+@keyframes top1BorderGlow {
+  0%, 100% {
+    border-color: #fbbf24;
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.38), 0 0 8px rgba(255, 107, 26, 0.25);
+  }
+  50% {
+    border-color: #fef08a;
+    box-shadow: 0 0 38px rgba(251, 191, 36, 0.72), 0 0 18px rgba(255, 138, 61, 0.48);
+  }
+}
+
+@keyframes top1Sweep {
+  0% { transform: translateX(-85%); }
+  60%, 100% { transform: translateX(85%); }
 }
 .podium-card.second {
   background: linear-gradient(180deg, rgba(148, 163, 184, 0.22) 0%, rgba(12, 26, 54, 0.92) 100%);

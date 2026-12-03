@@ -923,6 +923,8 @@ export default function App() {
         {view === 'final_podium' && (
           <FinalPodiumView
             top10={finalTop10}
+            myPlayerId={myPlayerId}
+            isAdminPage={isAdminPage}
             onPlayAgain={() => launchRound(0, 'playing', true)}
             onBackHome={handleLeaveRoom}
           />

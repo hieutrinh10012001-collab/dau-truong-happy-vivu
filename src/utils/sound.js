@@ -290,6 +290,11 @@ class SoundEngine {
     this.tone(1046.5, 0.26, 'sine', 0.36, 0.12);
   }
 
+  fireworkPop() {
+    this.tone(240 + Math.random() * 140, 0.08, 'triangle', 0.14, 0, 90);
+    this.tone(820 + Math.random() * 380, 0.14, 'sine', 0.11, 0.03, 1480);
+  }
+
   roundWin() {
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
     notes.forEach((n, idx) => {

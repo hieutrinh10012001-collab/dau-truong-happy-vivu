@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowRight, Trophy, Clock, CheckCircle2, RotateCcw } from 'lucide-react';
+import { ArrowRight, Trophy, Clock, CheckCircle2, RotateCcw, Crown } from 'lucide-react';
 import { ROUNDS_CONFIG, formatClock } from '../data/arenaConfig';
 import { sound } from '../utils/sound';
+import FireworksOverlay from './FireworksOverlay';
 
 export default function RoundResultView({
   isAdminPage = false,
@@ -22,17 +23,21 @@ export default function RoundResultView({
   const isLastRound = roundIndex >= ROUNDS_CONFIG.length - 1;
 
   return (
-    <div
-      style={{
-        maxWidth: 780,
-        width: '100%',
-        margin: '0 auto',
-        padding: '26px 16px 60px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 16,
-      }}
-    >
+    <>
+      {!eliminated && <FireworksOverlay mode="round" />}
+      <div
+        style={{
+          maxWidth: 780,
+          width: '100%',
+          margin: '0 auto',
+          padding: '26px 16px 60px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+          position: 'relative',
+          zIndex: 2,
+        }}
+      >
       {/* Top Status Banner */}
       <div
         className="glass-panel-orange"
@@ -147,12 +152,24 @@ export default function RoundResultView({
         <div className="lb-list">
           {top15.map((p, idx) => {
             const isMe = p.id === myPlayerId || (!myPlayerId && !p.isBot);
+            const isTop1 = idx === 0;
             return (
-            <div key={p.id} className={`lb-row ${isMe ? 'is-me' : ''}`} style={{ padding: '8px 12px' }}>
+            <div
+              key={p.id}
+              className={`lb-row ${isTop1 ? 'is-top1' : ''} ${isMe ? 'is-me' : ''}`}
+              style={{ padding: '8px 12px' }}
+            >
               <span className={`lb-rank ${idx === 0 ? 'r1' : idx === 1 ? 'r2' : idx === 2 ? 'r3' : ''}`}>
                 #{idx + 1}
               </span>
-              <div className="avatar-dot" style={{ background: p.color }}>
+              <div
+                className="avatar-dot"
+                style={{
+                  background: p.color,
+                  border: isTop1 ? '2px solid #fbbf24' : 'none',
+                  boxShadow: isTop1 ? '0 0 10px rgba(251, 191, 36, 0.7)' : 'none',
+                }}
+              >
                 {p.avatarUrl ? (
                   <img
                     src={p.avatarUrl}
@@ -164,7 +181,19 @@ export default function RoundResultView({
                   p.initials
                 )}
               </div>
-              <span style={{ flex: 1, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span
+                style={{
+                  flex: 1,
+                  fontWeight: isTop1 ? 800 : 700,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                {isTop1 && <Crown size={14} color="#fbbf24" style={{ flexShrink: 0 }} />}
                 {p.name} {isMe && '(Bạn)'}
               </span>
               <span className="mono" style={{ color: '#34d399', fontWeight: 700, fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -182,5 +211,6 @@ export default function RoundResultView({
         </div>
       </div>
     </div>
+    </>
   );
 }
