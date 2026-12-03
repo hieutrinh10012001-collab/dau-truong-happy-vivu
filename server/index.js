@@ -354,6 +354,24 @@ function createRoomObject(settingsInput = {}, customPin = null) {
   return room;
 }
 
+function closeAndDestroyRoom(room, message = 'Host đã đóng hoặc hủy phòng thi đấu này.') {
+  if (!room || !rooms.has(room.pin)) return;
+  stopRoomTicker(room);
+  if (room.broadcastTimer) {
+    clearTimeout(room.broadcastTimer);
+    room.broadcastTimer = null;
+  }
+  if (room.hostDisconnectTimer) {
+    clearTimeout(room.hostDisconnectTimer);
+    room.hostDisconnectTimer = null;
+  }
+  io.to(`room:${room.pin}`).emit('room:closed', {
+    title: 'Bạn đã rời khỏi phòng đấu',
+    message,
+  });
+  rooms.delete(room.pin);
+}
+
 // Periodic 24/7 Garbage Collector: cleans up abandoned/finished rooms & expired image cache
 setInterval(() => {
   const now = Date.now();
@@ -476,6 +494,21 @@ app.get('/api/health', sendHealth);
 app.head('/api/health', (_req, res) => res.status(200).end());
 app.get('/healthz', sendHealth);
 
+// Beacon endpoint so closing/leaving the Host browser tab cancels the room immediately
+app.post('/api/host-leave', express.text({ type: '*/*' }), (req, res) => {
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const pin = String(body.pin || '').trim();
+    const room = rooms.get(pin);
+    if (room) {
+      closeAndDestroyRoom(room, 'Host đã đóng hoặc hủy phòng thi đấu này.');
+    }
+  } catch {
+    // ignore malformed beacon
+  }
+  res.status(204).end();
+});
+
 app.get('/api/rooms', (_req, res) => {
   const list = Array.from(rooms.values()).map((r) => ({
     pin: r.pin,
@@ -491,6 +524,13 @@ app.get('/api/rooms', (_req, res) => {
 // Socket.IO Real-time Multiplayer Events
 io.on('connection', (socket) => {
   socket.on('host:create_room', (payload = {}, cb = () => {}) => {
+    // If this host socket previously owned an active room, cancel it cleanly before opening a new one
+    if (socket.data?.hostPin && rooms.has(socket.data.hostPin)) {
+      const oldRoom = rooms.get(socket.data.hostPin);
+      if (oldRoom && oldRoom.hostSocketId === socket.id) {
+        closeAndDestroyRoom(oldRoom, 'Host đã đóng hoặc hủy phòng thi đấu này.');
+      }
+    }
     const room = createRoomObject(payload.settings || {});
     room.hostSocketId = socket.id;
     socket.join(`room:${room.pin}`);
@@ -501,6 +541,10 @@ io.on('connection', (socket) => {
   socket.on('host:attach', ({ pin } = {}, cb = () => {}) => {
     const room = rooms.get(String(pin));
     if (!room) return cb({ ok: false, error: 'Phòng không tồn tại hoặc đã đóng.' });
+    if (room.hostDisconnectTimer) {
+      clearTimeout(room.hostDisconnectTimer);
+      room.hostDisconnectTimer = null;
+    }
     room.hostSocketId = socket.id;
     socket.join(`room:${room.pin}`);
     socket.data.hostPin = room.pin;
@@ -773,11 +817,10 @@ io.on('connection', (socket) => {
   socket.on('host:close_room', ({ pin } = {}) => {
     const room = rooms.get(String(pin));
     if (!room) return;
-    stopRoomTicker(room);
-    io.to(`room:${room.pin}`).emit('room:closed', {
-      message: 'Host đã đóng phòng đấu trường này.',
-    });
-    rooms.delete(room.pin);
+    if (socket.data?.hostPin === room.pin) {
+      socket.data.hostPin = null;
+    }
+    closeAndDestroyRoom(room, 'Host đã đóng hoặc hủy phòng thi đấu này.');
   });
 
   socket.on('player:progress', ({ pin, playerId, progress } = {}) => {
@@ -825,7 +868,22 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    const { playerPin, playerId } = socket.data || {};
+    const { playerPin, playerId, hostPin } = socket.data || {};
+
+    // If the active Host disconnects unexpectedly, cancel the room after a brief 5s reconnect grace window
+    if (hostPin) {
+      const hostRoom = rooms.get(hostPin);
+      if (hostRoom && hostRoom.hostSocketId === socket.id) {
+        if (hostRoom.hostDisconnectTimer) clearTimeout(hostRoom.hostDisconnectTimer);
+        hostRoom.hostDisconnectTimer = setTimeout(() => {
+          const current = rooms.get(hostPin);
+          if (current && current.hostSocketId === socket.id) {
+            closeAndDestroyRoom(current, 'Host đã đóng hoặc hủy phòng thi đấu này.');
+          }
+        }, 5000);
+      }
+    }
+
     if (playerPin && playerId) {
       const room = rooms.get(playerPin);
       if (room && room.players.has(playerId)) {

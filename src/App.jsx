@@ -85,6 +85,7 @@ export default function App() {
   const [serverOnline, setServerOnline] = useState(false);
   const [isOnlineSession, setIsOnlineSession] = useState(false);
   const [onlineError, setOnlineError] = useState('');
+  const [roomClosedModal, setRoomClosedModal] = useState(null); // { title, message }
   const [myPlayerId, setMyPlayerId] = useState('me');
   const [serverSnapshot, setServerSnapshot] = useState(null);
 
@@ -263,17 +264,27 @@ export default function App() {
       }
     };
 
-    const onRoomClosed = ({ message }) => {
-      setIsOnlineSession(false);
-      setOnlineError(message || 'Host đã đóng phòng.');
-      setView('home');
+    const onRoomClosed = ({ title, message } = {}) => {
+      // Only show the modal to players (or non-closing tabs) who are currently inside a room
+      if (viewRef.current !== 'home' && viewRef.current !== 'host') {
+        sound.error();
+        setIsOnlineSession(false);
+        setRoundPhase('idle');
+        setRoomClosedModal({
+          title: title || 'Bạn đã rời khỏi phòng đấu',
+          message: message || 'Host đã đóng hoặc hủy phòng thi đấu này.',
+        });
+      }
     };
 
-    const onBanned = ({ reason }) => {
+    const onBanned = ({ reason } = {}) => {
       sound.error();
       setIsOnlineSession(false);
-      setOnlineError(reason || 'Bạn đã bị Host mời khỏi phòng.');
-      setView('home');
+      setRoundPhase('idle');
+      setRoomClosedModal({
+        title: 'Bạn đã rời khỏi phòng đấu',
+        message: reason || 'Bạn đã bị Host mời ra khỏi phòng thi đấu này.',
+      });
     };
 
     sock.on('connect', onConnect);
@@ -356,6 +367,26 @@ export default function App() {
       window.removeEventListener('keydown', unlock);
     };
   }, []);
+
+  // Automatically cancel room immediately if Host closes tab or navigates away
+  useEffect(() => {
+    if (!isAdminPage || !isOnlineSession || !roomPin || view === 'home') return;
+
+    const notifyHostLeaving = () => {
+      try {
+        navigator.sendBeacon('/api/host-leave', JSON.stringify({ pin: roomPin }));
+      } catch {
+        // fallback handled by socket disconnect timer on server
+      }
+    };
+
+    window.addEventListener('pagehide', notifyHostLeaving);
+    window.addEventListener('beforeunload', notifyHostLeaving);
+    return () => {
+      window.removeEventListener('pagehide', notifyHostLeaving);
+      window.removeEventListener('beforeunload', notifyHostLeaving);
+    };
+  }, [isAdminPage, isOnlineSession, roomPin, view]);
 
   // Sync Light/Dark Theme attribute on <html>
   useEffect(() => {
@@ -1027,6 +1058,96 @@ export default function App() {
         )}
 
         {showGuide && <GuideModal onClose={() => setShowGuide(false)} />}
+
+        {/* Room Closed / Host Left Notification Modal */}
+        {roomClosedModal && (
+          <div className="modal-backdrop" role="alertdialog" aria-modal="true">
+            <div
+              className="glass-panel modal-box"
+              style={{
+                maxWidth: 420,
+                padding: '30px 26px 26px',
+                textAlign: 'center',
+                border: '1.5px solid #fb7185',
+                boxShadow: '0 22px 60px rgba(0, 0, 0, 0.72), 0 0 28px rgba(244, 63, 94, 0.25)',
+              }}
+            >
+              {/* Coral-Red Circle with White Horizontal Bar Icon */}
+              <div
+                style={{
+                  width: 54,
+                  height: 54,
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #fb7185 0%, #f43f5e 100%)',
+                  boxShadow: '0 0 22px rgba(244, 63, 94, 0.5)',
+                  margin: '0 auto 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <div
+                  style={{
+                    width: 24,
+                    height: 5,
+                    borderRadius: 999,
+                    background: '#ffffff',
+                  }}
+                />
+              </div>
+
+              <h2
+                style={{
+                  fontSize: '1.22rem',
+                  fontWeight: 900,
+                  color: '#fb7185',
+                  marginBottom: 8,
+                }}
+              >
+                {roomClosedModal.title}
+              </h2>
+
+              <p
+                style={{
+                  fontSize: '0.88rem',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.5,
+                  marginBottom: 22,
+                }}
+              >
+                {roomClosedModal.message}
+              </p>
+
+              <button
+                type="button"
+                className="btn btn-emerald btn-pill"
+                style={{
+                  width: '100%',
+                  padding: '13px 20px',
+                  fontSize: '0.96rem',
+                  fontWeight: 800,
+                }}
+                onClick={() => {
+                  sound.click();
+                  setRoomClosedModal(null);
+                  setIsOnlineSession(false);
+                  setRoomPin('');
+                  setOnlineError('');
+                  try {
+                    if (window.location.search) {
+                      window.history.replaceState({}, '', window.location.pathname);
+                    }
+                  } catch {
+                    // ignore
+                  }
+                  setView('home');
+                }}
+              >
+                Quay lại Trang Chủ
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
