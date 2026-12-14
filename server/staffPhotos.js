@@ -65,7 +65,6 @@ export const HAPPY_VIVU_STAFF_PHOTOS = [
   { name: 'Trịnh Chung Hiếu', url: img('ID449.%E1%BA%A2nh.013202.png', '4d075d2d947d77f619c46578b760d4620e9cedf7dbc77bd366c6a70e093fdd94') },
   { name: 'Dương Thúy Quỳnh', url: img('ID450.%E1%BA%A2nh.033846.jpg', '45b27e2ca7b62285934ae0ba347cd602d46b18604d496e5ad647a121736c58fd') },
   { name: 'Đào Thị Kim Chi', url: img('ID455.%E1%BA%A2nh.034038.jpg', 'ba9abe1afac62fe1bff4cda980f7c611e6a6e024ca055b7da2520e7bb816149a') },
-  { name: 'Trịnh Thùy Linh', url: img('ID460.%E1%BA%A2nh.045840.jpg', 'b2b5964ac10b5fdf8155fa912a20c731aec5ed70faf89b65c0dea3a5e0a9eb6a') },
   { name: 'Phạm Thị Hoài', url: img('ID461.%E1%BA%A2nh.045945.jpg', '582ac8077392f5f8e9fa4ea43140286685fb164358c2ccfd89b67c41f435586b') },
   { name: 'Bùi Thị Bích Liên', url: img('ID462.%E1%BA%A2nh.085127.jpg', '4a9e2ee4e739e0b3df3a6538297d225d092ddf26000080ea211f341b486a7dc2') },
   { name: 'Nguyễn Thị Thu An', url: img('ID463.%E1%BA%A2nh.090021.jpg', 'fec95f24d9882694bf28f0430b3c1019cb67531e98f926051c6ee2403c074925') },
