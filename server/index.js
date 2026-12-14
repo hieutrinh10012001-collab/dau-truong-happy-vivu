@@ -416,6 +416,16 @@ app.get('/api/jigsaw-image/:idx', async (req, res) => {
 
   const target = JIGSAW_PHOTOS[idx];
   try {
+    if (target.localPath) {
+      const localFile = path.join(ROOT_DIR, 'public', target.localPath);
+      if (fs.existsSync(localFile)) {
+        const buf = fs.readFileSync(localFile);
+        res.setHeader('Content-Type', 'image/jpeg');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        return res.send(buf);
+      }
+    }
     let upstream = await fetch(target.url, { signal: AbortSignal.timeout(9000) });
     if (!upstream.ok) {
       // Fallback gracefully if an upstream AppSheet image is temporarily unavailable

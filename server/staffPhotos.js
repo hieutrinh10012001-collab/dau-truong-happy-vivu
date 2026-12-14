@@ -1,4 +1,5 @@
-// Curated Happy Vivu staff portrait URLs streamed directly from AppSheet (no heavy local image downloads)
+// Curated Happy Vivu staff portrait URLs streamed directly from AppSheet (filtered: no company logos, no blank/white images)
+// Plus uploaded portraits for newest staff members (Đặng Nguyễn Tú Uyên & Bùi Gia Linh)
 const APPSHEET_BASE =
   'https://www.appsheet.com/image/getimageurl?appName=QU%E1%BA%A2NL%C3%9DL%E1%BB%8ACHL%C3%80MVI%E1%BB%86CHAPPYVIVU-223100825&tableName=Nh%C3%A2n%20s%E1%BB%B1&fileName=Nh%C3%A2n%20s%E1%BB%B1_Images%2F';
 
@@ -16,7 +17,6 @@ export const HAPPY_VIVU_STAFF_PHOTOS = [
   { name: 'Phan Thị Quỳnh Oanh', url: img('ID10.%E1%BA%A2nh.055008.jpg', '3093c0197a2d3e9afbc54f99b1c3595af00460ec4f448c6bf6e954e7b30b0542') },
   { name: 'Nguyễn Thị Kim Huế', url: img('ID11.%E1%BA%A2nh.055041.jpg', '01ae7b4032b70b3e9b1da9827b110a1f16ba5397e3684e4da078146525d26557') },
   { name: 'Nguyễn Thị Bích Loan', url: img('ID12.%E1%BA%A2nh.055058.jpg', '5e1fd32f20957b83bc92652fae750c56532d792d1893865b334cab673f00e7a8') },
-  { name: 'Lê Thanh Sơn', url: img('ID13.%E1%BA%A2nh.083531.jpg', 'ebbf639c5994fa0b0849b615da65825c426c5e13eb9e9b53af92cc572f5f975a') },
   { name: 'Kiều Thị Thùy Dung', url: img('ID15.%E1%BA%A2nh.025349.jpg', '69460282198be04b7ff71b4025c4e84208dd2c5455b0692ed047fe14013d6844') },
   { name: 'Nguyễn Ngân Giang', url: img('ID16.%E1%BA%A2nh.055346.jpg', '05d9ed225768352a661052f1284f86ddccefe00ee05357eb69e51630d46c36e3') },
   { name: 'Trần Phương Lan', url: img('ID20.%E1%BA%A2nh.025406.jpg', 'ae2fe5a42a5637bdc681e9289b71fb0fe569ff3b303995d6a6be1be04bfb7844') },
@@ -28,7 +28,6 @@ export const HAPPY_VIVU_STAFF_PHOTOS = [
   { name: 'Mai Thị Minh Hằng', url: img('ID34.%E1%BA%A2nh.025558.jpg', '3559c5e45f12e992865f75740addabac0ef19178921ee3a5b05a9c9f891bc12f') },
   { name: 'Mạc Văn Dương', url: img('ID36.%E1%BA%A2nh.025623.png', '314c6233609fc85d414f7b0ffb40685b21b3ed3312afe46beb7ed2e7323ce76c') },
   { name: 'Phạm Thị Thu Hằng', url: img('ID37.%E1%BA%A2nh.094149.jpg', 'bd34c47d83eaa565754ecd307f175baa459189fbc31511bb9addaa6754f22ab3') },
-  { name: 'Nguyễn Thị Hoài Thương', url: img('ID38.%E1%BA%A2nh.093458.png', '2f49f89f7793e8bfd372da14a0f13a6a0908fa8d85594145a3983cceb3722a02') },
   { name: 'Phạm Quốc Sĩ', url: img('ID39.%E1%BA%A2nh.025651.jpg', 'd557e6c2020adfa0981943bd4e26743d3034661c3f2838663c15eb553351d992') },
   { name: 'Phạm Thị Hồng Nhung', url: img('ID40.%E1%BA%A2nh.081446.jpg', '050a735c3b4902af0f6f8d12135881869a7bd8759d66bf73df05cc4a8d328860') },
   { name: 'Tống Khánh Linh', url: img('ID42.%E1%BA%A2nh.031006.png', 'b482377ead561cda100dfc43beb2bfa804217252bbb190d5c258def36a421a70') },
@@ -42,7 +41,6 @@ export const HAPPY_VIVU_STAFF_PHOTOS = [
   { name: 'Phạm Thanh Dung', url: img('ID59.%E1%BA%A2nh.031332.jpg', '9bae87baec6eee896e1d7f17b83961b080009dddbe4ae3e27bd4ca514629d49a') },
   { name: 'Lê Thanh Nhàn', url: img('ID61.%E1%BA%A2nh.031345.png', '21e14a2d415e2f470873324dfe5129f3d3b5c221e144dfb9d88acf9593b7b8e1') },
   { name: 'Nguyễn Thị Yến Nhi', url: img('ID79.%E1%BA%A2nh.023818.jpg', '8ad6b23112d236ca58b8bc39c92585dbb205aa402131d3d03674f502489ab6ed') },
-  { name: 'Bùi Phan Quỳnh Mai', url: img('ID82.%E1%BA%A2nh.014839.jpg', '1f7436ead05eb20d49d39d63cd0c980d8f88e7b1121b5c015b95cc735885bd6d') },
   { name: 'Mai Thị Thanh Tuyền', url: img('ID102.%E1%BA%A2nh.091329.jpg', 'db2a634286540eebb6e901873f7d69e9e1826fa14eabd21ed175c7e30ea3d3a5') },
   { name: 'Võ Thùy Nhiên', url: img('ID104.%E1%BA%A2nh.090855.jpg', 'b4cecc6792d9bd6c5976b8cc378d0c8d0d1302cb89290d4299b947c9966ef9d5') },
   { name: 'Nguyễn Ngọc Huyền', url: img('ID113.%E1%BA%A2nh.092603.jpg', '83015fc53a85a26e244bb007194d9047b2ed16f708631561875259787c9f0f80') },
@@ -67,4 +65,11 @@ export const HAPPY_VIVU_STAFF_PHOTOS = [
   { name: 'Trịnh Chung Hiếu', url: img('ID449.%E1%BA%A2nh.013202.png', '4d075d2d947d77f619c46578b760d4620e9cedf7dbc77bd366c6a70e093fdd94') },
   { name: 'Dương Thúy Quỳnh', url: img('ID450.%E1%BA%A2nh.033846.jpg', '45b27e2ca7b62285934ae0ba347cd602d46b18604d496e5ad647a121736c58fd') },
   { name: 'Đào Thị Kim Chi', url: img('ID455.%E1%BA%A2nh.034038.jpg', 'ba9abe1afac62fe1bff4cda980f7c611e6a6e024ca055b7da2520e7bb816149a') },
+  { name: 'Trịnh Thùy Linh', url: img('ID460.%E1%BA%A2nh.045840.jpg', 'b2b5964ac10b5fdf8155fa912a20c731aec5ed70faf89b65c0dea3a5e0a9eb6a') },
+  { name: 'Phạm Thị Hoài', url: img('ID461.%E1%BA%A2nh.045945.jpg', '582ac8077392f5f8e9fa4ea43140286685fb164358c2ccfd89b67c41f435586b') },
+  { name: 'Bùi Thị Bích Liên', url: img('ID462.%E1%BA%A2nh.085127.jpg', '4a9e2ee4e739e0b3df3a6538297d225d092ddf26000080ea211f341b486a7dc2') },
+  { name: 'Nguyễn Thị Thu An', url: img('ID463.%E1%BA%A2nh.090021.jpg', 'fec95f24d9882694bf28f0430b3c1019cb67531e98f926051c6ee2403c074925') },
+  { name: 'Nguyễn Cẩm Vân', url: img('ID464.%E1%BA%A2nh.074211.jpg', '147935483546878ab5401e5f35ac18dc14234d49757d02acbc39de0a616cb990') },
+  { name: 'Đặng Nguyễn Tú Uyên', localPath: 'assets/staff/tu-uyen.jpg' },
+  { name: 'Bùi Gia Linh', localPath: 'assets/staff/gia-linh.jpg' },
 ];
