@@ -14,6 +14,7 @@ import { sound } from '../utils/sound';
 import JigsawShift from '../games/JigsawShift';
 import MemoryMatch from '../games/MemoryMatch';
 import Lines98 from '../games/Lines98';
+import TetrisSprint from '../games/TetrisSprint';
 import OnetConnect from '../games/OnetConnect';
 import GoldMiner from '../games/GoldMiner';
 import RoundIntroOverlay from './RoundIntroOverlay';
@@ -299,10 +300,10 @@ export default function ArenaGameView({
               onComplete={onMyComplete}
             />
           )}
-          {!showIntro && round.key === 'memory2' && (
-            <MemoryMatch
-              key={`memory2-${roundIndex}-${roomSettings.memory2Pairs || 20}`}
-              pairCount={roomSettings.memory2Pairs || 20}
+          {!showIntro && round.key === 'tetris' && (
+            <TetrisSprint
+              key={`tetris-${roundIndex}-${resetTrigger}-${roomSettings.tetrisTarget || 15}`}
+              targetLines={roomSettings.tetrisTarget || 15}
               onProgress={onMyProgress}
               onComplete={onMyComplete}
             />

@@ -653,8 +653,8 @@ export default function HomeScreen({
                     {roomSettings.lines98Target || 250}đ · {roomSettings.lines98Colors || 7} màu
                   </div>
                   <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
-                    <strong style={{ color: '#ff9c59' }}>3. Lật Thẻ Pro:</strong>{' '}
-                    {roomSettings.memory2Pairs === 12 ? '6×4' : roomSettings.memory2Pairs === 18 ? '6×6' : '8×5'}
+                    <strong style={{ color: '#ff9c59' }}>3. Tetris Sprint:</strong>{' '}
+                    {roomSettings.tetrisTarget || 15} hàng
                   </div>
                   <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
                     <strong style={{ color: '#ff9c59' }}>4. Nối Hình:</strong>{' '}

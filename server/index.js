@@ -34,12 +34,12 @@ const io = new Server(server, {
 });
 
 const ROUNDS_META = [
-  { id: 1, key: 'memory1', name: 'Lật Thẻ 4×4', defaultQuota: 70 },
-  { id: 2, key: 'lines98', name: 'Bi Màu 98', defaultQuota: 50 },
-  { id: 3, key: 'memory2', name: 'Lật Thẻ Cao Cấp', defaultQuota: 30 },
-  { id: 4, key: 'onet', name: 'Nối Hình', defaultQuota: 15 },
-  { id: 5, key: 'goldminer', name: 'Đào Vàng Happy Vivu', defaultQuota: 10 },
-  { id: 6, key: 'jigsaw', name: 'Ghép Tranh', defaultQuota: 5 },
+  { id: 1, key: 'memory1', name: 'Lật Thẻ 4×4', defaultQuota: 50 },
+  { id: 2, key: 'lines98', name: 'Bi Màu 98', defaultQuota: 25 },
+  { id: 3, key: 'tetris', name: 'Tetris Sprint', defaultQuota: 15 },
+  { id: 4, key: 'onet', name: 'Nối Hình', defaultQuota: 10 },
+  { id: 5, key: 'goldminer', name: 'Đào Vàng Happy Vivu', defaultQuota: 5 },
+  { id: 6, key: 'jigsaw', name: 'Ghép Tranh', defaultQuota: 3 },
 ];
 
 const BOT_NAMES = [
@@ -65,7 +65,7 @@ const DEFAULT_SETTINGS = {
   memory1Pairs: 8,
   lines98Target: 250,
   lines98Colors: 7,
-  memory2Pairs: 20,
+  tetrisTarget: 15,
   onetSize: '12x8',
   onetGravity: true,
   goldTarget: 1200,

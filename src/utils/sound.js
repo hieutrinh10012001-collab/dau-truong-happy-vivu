@@ -55,7 +55,7 @@ const TRACKS = {
     ],
   },
   round3: {
-    label: 'Lật Thẻ 8×5',
+    label: 'Tetris Sprint',
     stepMs: 215,
     wave: 'triangle',
     melody: [

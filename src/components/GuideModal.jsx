@@ -19,7 +19,7 @@ export default function GuideModal({ onClose }) {
         </div>
 
         <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14, lineHeight: 1.5 }}>
-          Tối đa <strong>100 thí sinh</strong> tranh tài tốc độ &amp; trí tuệ qua <strong>6 vòng đấu loại trực tiếp</strong> (Top 70 → Top 50 → Top 30 → Top 15 → Top 10 → Top 5) để ghi danh trên <strong>Bục Vinh Quang Chung Cuộc</strong>!
+          Tối đa <strong>100 thí sinh</strong> tranh tài tốc độ &amp; trí tuệ qua <strong>6 vòng đấu loại trực tiếp</strong> (Top 50 → Top 25 → Top 15 → Top 10 → Top 5 → Top 3) để ghi danh trên <strong>Bục Vinh Quang Chung Cuộc</strong>!
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

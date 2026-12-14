@@ -134,22 +134,22 @@ export default function CustomRoomModal({ initialSettings, onClose, onCreate, mo
             </div>
           </div>
 
-          {/* Trò 3: Lật thẻ cao cấp */}
+          {/* Trò 3: Tetris Sprint */}
           <div>
             <label className="field-label" style={{ color: '#ffb067' }}>
-              TRÒ 3: LẬT THẺ CAO CẤP — KÍCH THƯỚC BẢNG THẺ
+              TRÒ 3: TETRIS SPRINT — SỐ HÀNG MỤC TIÊU
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {[
-                { pairs: 12, label: '6×4 (12 cặp)' },
-                { pairs: 18, label: '6×6 (18 cặp)' },
-                { pairs: 20, label: '8×5 (20 cặp — Mặc định)' },
+                { lines: 10, label: '10 hàng (Nhanh)' },
+                { lines: 15, label: '15 hàng (Mặc định)' },
+                { lines: 20, label: '20 hàng (Thử thách)' },
               ].map((opt) => (
                 <button
-                  key={opt.pairs}
+                  key={opt.lines}
                   type="button"
-                  className={`btn btn-sm ${(settings.memory2Pairs || 20) === opt.pairs ? 'btn-orange' : 'btn-navy'}`}
-                  onClick={() => setSettings((s) => ({ ...s, memory2Pairs: opt.pairs }))}
+                  className={`btn btn-sm ${(settings.tetrisTarget || 15) === opt.lines ? 'btn-orange' : 'btn-navy'}`}
+                  onClick={() => setSettings((s) => ({ ...s, tetrisTarget: opt.lines }))}
                 >
                   {opt.label}
                 </button>

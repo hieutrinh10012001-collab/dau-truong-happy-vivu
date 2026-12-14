@@ -7,13 +7,13 @@ export const ROUNDS_CONFIG = [
     tier: 'Khởi Động',
     shortDesc: 'Lật mở và ghép đúng toàn bộ các cặp thẻ biểu tượng trên lưới 4×4.',
     introControls: 'Chạm trực tiếp vào từng thẻ để lật mở. Ghi nhớ vị trí và ghép đúng toàn bộ cặp thẻ nhanh nhất!',
-    defaultQuota: 70,
+    defaultQuota: 50,
     duration: 300,
     accent: '#ff8a3d',
     controls: [
       { title: 'Lật mở thẻ', hint: 'Chạm trực tiếp vào thẻ biểu tượng' },
       { title: 'Quy tắc ghép đôi', hint: 'Lật 2 thẻ giống nhau để mở khóa' },
-      { title: 'Tốc độ khởi động', hint: 'Hoàn thành nhanh nhất để vào Top 70' },
+      { title: 'Tốc độ khởi động', hint: 'Hoàn thành nhanh nhất để vào Top 50' },
     ],
   },
   {
@@ -24,7 +24,7 @@ export const ROUNDS_CONFIG = [
     tier: 'Chiến Binh',
     shortDesc: 'Xếp 5 bi cùng màu thẳng hàng ngang, dọc hoặc chéo để ghi điểm.',
     introControls: 'Chạm chọn bi rồi chạm ô trống đích có đường thông thoáng để di chuyển. Xếp đủ 5 bi cùng màu thẳng hàng để ăn điểm!',
-    defaultQuota: 50,
+    defaultQuota: 25,
     duration: 420,
     accent: '#38bdf8',
     controls: [
@@ -35,19 +35,19 @@ export const ROUNDS_CONFIG = [
   },
   {
     id: 3,
-    key: 'memory2',
-    name: 'Lật Thẻ Cao Cấp',
+    key: 'tetris',
+    name: 'Tetris Sprint',
     musicTrack: 'round3',
     tier: 'Chiến Binh',
-    shortDesc: 'Thử thách trí nhớ tốc độ cao — ghép đúng toàn bộ các cặp thẻ biểu tượng.',
-    introControls: 'Lật mở và ghi nhớ các biểu tượng đa sắc trên bàn rộng 8×5. Ghép đúng 2 thẻ giống nhau để khóa mở!',
-    defaultQuota: 30,
-    duration: 420,
+    shortDesc: 'Xếp gạch xóa đủ số hàng mục tiêu nhanh nhất.',
+    introControls: 'Dùng phím ←/→ di chuyển, ↑ xoay khối, ↓ rơi nhanh và Space thả cứng (Hard Drop). Xóa đủ số hàng mục tiêu nhanh nhất!',
+    defaultQuota: 15,
+    duration: 300,
     accent: '#34d399',
     controls: [
-      { title: 'Lật mở thẻ', hint: 'Chạm trực tiếp vào thẻ biểu tượng' },
-      { title: 'Quy tắc ghép đôi', hint: 'Lật 2 thẻ giống nhau để mở khóa' },
-      { title: 'Chuẩn giải đấu', hint: 'Hoàn thành bảng 8×5 nhanh nhất' },
+      { title: 'Di chuyển & Xoay khối', hint: 'Phím ←/→ di chuyển, ↑ xoay 90°' },
+      { title: 'Thả cứng (Hard Drop)', hint: 'Phím Space hoặc nút thả nhanh' },
+      { title: 'Mục tiêu vòng 3', hint: 'Xóa đủ số hàng mục tiêu để vào Top 15' },
     ],
   },
   {
@@ -58,7 +58,7 @@ export const ROUNDS_CONFIG = [
     tier: 'Chiến Binh',
     shortDesc: 'Nối 2 ô giống nhau bằng tối đa 3 đoạn thẳng để dọn sạch bảng.',
     introControls: 'Chạm lần lượt 2 ô có biểu tượng giống nhau sao cho đường nối gãy tối đa 2 góc (3 đoạn thẳng) để ăn cặp!',
-    defaultQuota: 15,
+    defaultQuota: 10,
     duration: 420,
     accent: '#fbbf24',
     controls: [
@@ -75,7 +75,7 @@ export const ROUNDS_CONFIG = [
     tier: 'Siêu Đấu Sĩ',
     shortDesc: 'Thả móc câu kéo vàng, kim cương, túi bí ẩn để đạt đủ điểm mục tiêu nhanh nhất.',
     introControls: 'Nhấn ↓, Space hoặc chạm màn hình để thả móc câu. Nhấn ↑ / phím E (hoặc nút Thuốc nổ) để phá đá đang kéo!',
-    defaultQuota: 10,
+    defaultQuota: 5,
     duration: 300,
     accent: '#ff6b1a',
     controls: [
@@ -92,7 +92,7 @@ export const ROUNDS_CONFIG = [
     tier: 'Chung Kết',
     shortDesc: 'Ghép các mảnh theo khớp nối cạnh để hoàn thiện bức ảnh nhân sự Happy Vivu.',
     introControls: 'Kéo thả mảnh tự do trong khung tranh (hoặc chạm chọn rồi chạm khung). Khi ghép đúng, các mảnh sẽ tự hít khớp thành cụm!',
-    defaultQuota: 5,
+    defaultQuota: 3,
     duration: 420,
     accent: '#ff6b1a',
     controls: [
@@ -113,8 +113,8 @@ export const DEFAULT_GAME_SETTINGS = {
   // Trò 2: Bi màu 98
   lines98Target: 250,
   lines98Colors: 7,
-  // Trò 3: Lật thẻ cao cấp mặc định 8x5 (20 cặp)
-  memory2Pairs: 20,
+  // Trò 3: Tetris Sprint (mặc định 15 hàng)
+  tetrisTarget: 15,
   // Trò 4: Nối hình mặc định 12x8 (48 cặp) + Rơi xuống
   onetSize: '12x8', // '8x6' | '10x7' | '12x8'
   onetGravity: true,

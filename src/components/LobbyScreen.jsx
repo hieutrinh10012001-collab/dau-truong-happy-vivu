@@ -10,7 +10,7 @@ import {
   Grid2X2,
   GitBranch,
   Pickaxe,
-  Sparkles,
+  LayoutGrid,
   Play,
   Crown,
   Check,
@@ -24,7 +24,7 @@ import { sound } from '../utils/sound';
 const ROUND_ICONS = {
   memory1: Grid2X2,
   lines98: CircleDot,
-  memory2: Sparkles,
+  tetris: LayoutGrid,
   onet: GitBranch,
   goldminer: Pickaxe,
   jigsaw: Puzzle,
