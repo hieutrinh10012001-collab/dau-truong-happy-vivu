@@ -84,17 +84,28 @@ export default function RoundIntroOverlay({ round, quota, onFinish }) {
 
         {/* Animated Countdown Number (3 -> 2 -> 1 -> BẮT ĐẦU!) */}
         <div className="round-intro-count-wrap">
-          <div
-            key={step}
-            className={`round-intro-number mono ${step === 0 ? 'is-go' : ''}`}
-            style={{
-              color: numColor,
-              textShadow: `0 0 34px ${numColor}88`,
-            }}
-          >
-            {step > 0 ? step : 'BẮT ĐẦU!'}
-          </div>
-          {step > 0 && <div key={`ring-${step}`} className="round-intro-ring" style={{ borderColor: numColor }} />}
+          {step > 0 ? (
+            <>
+              <div
+                key={step}
+                className="round-intro-number mono"
+                style={{
+                  color: numColor,
+                  textShadow: `0 0 34px ${numColor}88`,
+                }}
+              >
+                {step}
+              </div>
+              <div key={`ring-${step}`} className="round-intro-ring" style={{ borderColor: numColor }} />
+            </>
+          ) : (
+            <>
+              <div key="go" className="round-intro-go">
+                BẮT ĐẦU!
+              </div>
+              <div key="ring-go" className="round-intro-ring is-go-ring" />
+            </>
+          )}
         </div>
 
         {/* Objective & Controls Info Box */}

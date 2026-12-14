@@ -206,10 +206,9 @@ export default function HomeScreen({
             alt="Happy Vivu"
             className="brand-logo-img"
           />
-          <h1 className="brand-title">Đấu Trường Happy Vivu</h1>
-          <p className="brand-subtitle" style={{ color: '#ffb067', fontWeight: 700 }}>
-            Đấu trường trí tuệ sinh tồn 6 vòng • Vui Chu Du
-          </p>
+          <h1 className="brand-title" style={{ letterSpacing: '0.03em' }}>
+            ĐẤU TRƯỜNG HAPPY VIVU
+          </h1>
         </div>
 
         {(onlineError || googleError) && (

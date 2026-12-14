@@ -33,7 +33,7 @@ export default function AudioDock({
         value={muted ? 0 : volume}
         onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
         style={{
-          width: 68,
+          width: 56,
           accentColor: '#ff6b1a',
           cursor: 'pointer',
         }}
@@ -45,12 +45,12 @@ export default function AudioDock({
       <button
         type="button"
         className={`dock-chip-btn ${musicEnabled && !muted ? 'active-music' : ''}`}
+        style={{ padding: '6px 8px', minWidth: 32, justifyContent: 'center' }}
         onClick={onToggleMusic}
-        title={musicEnabled ? `Đang phát nhạc: ${trackLabel} — Nhấn để tắt` : 'Bật nhạc nền'}
+        title={musicEnabled && !muted ? `Đang phát nhạc: ${trackLabel} — Nhấn để tắt` : 'Bật nhạc nền'}
         aria-label="Bật/tắt nhạc nền"
       >
-        <Music size={14} />
-        <span>{musicEnabled && !muted ? `Nhạc: ${trackLabel}` : 'Tắt nhạc'}</span>
+        <Music size={15} />
       </button>
 
       <span className="dock-divider" />
@@ -58,12 +58,12 @@ export default function AudioDock({
       <button
         type="button"
         className={`dock-chip-btn ${lightMode ? 'active-light' : ''}`}
+        style={{ padding: '6px 8px', minWidth: 32, justifyContent: 'center' }}
         onClick={onToggleLightMode}
         title={lightMode ? 'Chuyển sang nền tối Cam-Navy' : 'Bật nền sáng'}
         aria-label={lightMode ? 'Tắt nền sáng' : 'Bật nền sáng'}
       >
-        {lightMode ? <Moon size={14} /> : <Sun size={14} />}
-        <span>{lightMode ? 'Nền tối' : 'Nền sáng'}</span>
+        {lightMode ? <Moon size={15} /> : <Sun size={15} />}
       </button>
     </div>
   );
