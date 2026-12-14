@@ -25,12 +25,12 @@
   --text-secondary: #cbd5e1;
   --text-muted: #8ea3c5;
 
-  --panel-bg: rgba(11, 25, 52, 0.86);
-  --panel-bg-strong: rgba(8, 19, 41, 0.94);
-  --panel-border: rgba(255, 138, 61, 0.22);
-  --panel-border-navy: rgba(110, 155, 225, 0.2);
+  --panel-bg: rgba(11, 24, 50, 0.90);
+  --panel-bg-strong: rgba(8, 19, 41, 0.95);
+  --panel-border: rgba(255, 118, 36, 0.48);
+  --panel-border-navy: rgba(255, 138, 61, 0.30);
 
-  --shadow-orange: 0 0 28px rgba(255, 107, 26, 0.26);
+  --shadow-orange: 0 0 32px rgba(255, 107, 26, 0.34);
   --shadow-navy: 0 18px 48px rgba(2, 6, 18, 0.65);
 
   --radius-xl: 20px;
@@ -112,20 +112,20 @@ body {
   background: rgba(255, 107, 26, 0.65);
 }
 
-/* Glass Panels */
+/* Glass Panels — Modern Orange-Bordered Professional Theme */
 .glass-panel {
   background: var(--panel-bg);
-  border: 1px solid var(--panel-border-navy);
+  border: 1.5px solid var(--panel-border-navy);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-navy);
+  box-shadow: var(--shadow-navy), inset 0 1px 0 rgba(255, 155, 82, 0.10);
   backdrop-filter: blur(14px);
 }
 
 .glass-panel-orange {
-  background: linear-gradient(165deg, rgba(16, 34, 68, 0.92), rgba(9, 20, 44, 0.94));
-  border: 1px solid var(--panel-border);
+  background: linear-gradient(165deg, rgba(16, 33, 66, 0.94), rgba(9, 19, 42, 0.96));
+  border: 1.5px solid var(--panel-border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-navy), inset 0 1px 0 rgba(255, 160, 90, 0.14);
+  box-shadow: var(--shadow-navy), 0 0 30px rgba(255, 107, 26, 0.14), inset 0 1px 0 rgba(255, 168, 96, 0.22);
   backdrop-filter: blur(16px);
 }
 
@@ -296,7 +296,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 24px 16px 76px;
 }
 
 .join-card {
@@ -576,7 +576,7 @@ body {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr) 270px;
   gap: 14px;
-  padding: 14px 16px 72px;
+  padding: 14px 16px 96px;
   max-width: 1520px;
   width: 100%;
   margin: 0 auto;
@@ -621,12 +621,12 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 46px 18px 24px;
   position: relative;
   background: linear-gradient(180deg, rgba(10, 23, 49, 0.9) 0%, rgba(6, 14, 32, 0.94) 100%);
-  border: 1px solid rgba(255, 138, 61, 0.25);
+  border: 1.5px solid rgba(255, 138, 61, 0.42);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-navy), inset 0 0 60px rgba(255, 107, 26, 0.04);
+  box-shadow: var(--shadow-navy), inset 0 0 60px rgba(255, 107, 26, 0.05);
 }
 
 /* Live Top 15 Leaderboard */
@@ -1567,5 +1567,46 @@ body {
   0% { opacity: 0.72; transform: scale(0.75); }
   100% { opacity: 0; transform: scale(1.85); }
 }
+
+/* ================= ROUND 2: LINES 98 BALLS ================= */
+.lines98-ball {
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease;
+  position: relative;
+}
+
+.lines98-ball.selected {
+  animation: ballBounce 0.55s ease-in-out infinite alternate;
+}
+
+.lines98-ball.popping {
+  animation: ballPop 0.22s ease-out forwards;
+}
+
+.lines98-mark {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes ballBounce {
+  0% { transform: scale(1) translateY(0); }
+  100% { transform: scale(1.12) translateY(-4px); }
+}
+
+@keyframes ballPop {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.38); opacity: 0.85; }
+  100% { transform: scale(0.1); opacity: 0; }
+}
+
 
 

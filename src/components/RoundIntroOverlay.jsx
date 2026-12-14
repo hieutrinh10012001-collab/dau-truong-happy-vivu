@@ -47,15 +47,15 @@ export default function RoundIntroOverlay({ round, quota, onFinish }) {
           <span
             className="badge mono"
             style={{
-              background: '#38bdf8',
-              color: '#061024',
+              background: 'linear-gradient(135deg, #ff7b24, #f95716)',
+              color: '#ffffff',
               fontSize: '0.78rem',
               padding: '5px 14px',
               fontWeight: 900,
-              boxShadow: '0 0 16px rgba(56, 189, 248, 0.4)',
+              boxShadow: '0 0 16px rgba(255, 107, 26, 0.45)',
             }}
           >
-            VÒNG {round.id} / 5
+            VÒNG {round.id} / 6
           </span>
 
           <span

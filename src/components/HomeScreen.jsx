@@ -48,9 +48,11 @@ export default function HomeScreen({
   onGoogleSignOut,
   playerProfile,
   setPlayerProfile,
+  roomSettings,
   onJoinRoom,
   onQuickHost,
   onOpenCustomHost,
+  onOpenGameOptions,
 }) {
   const [pin, setPin] = useState(initialUrlPin || '');
   const [authTab, setAuthTab] = useState('quick'); // 'quick' | 'guest'
@@ -205,7 +207,9 @@ export default function HomeScreen({
             className="brand-logo-img"
           />
           <h1 className="brand-title">Đấu Trường Happy Vivu</h1>
-          <p className="brand-subtitle">Đấu trường trí tuệ loại trực tiếp</p>
+          <p className="brand-subtitle" style={{ color: '#ffb067', fontWeight: 700 }}>
+            Đấu trường trí tuệ sinh tồn 6 vòng • Vui Chu Du
+          </p>
         </div>
 
         {(onlineError || googleError) && (
@@ -594,6 +598,85 @@ export default function HomeScreen({
                 Trang Người Chơi ↗
               </a>
             </div>
+            {/* Quick 6-Game Options Strip right in Main Menu */}
+            {roomSettings && (
+              <div
+                style={{
+                  marginBottom: 11,
+                  padding: '10px 11px',
+                  borderRadius: 12,
+                  background: 'rgba(255, 107, 26, 0.08)',
+                  border: '1px solid rgba(255, 125, 45, 0.4)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    marginBottom: 7,
+                  }}
+                >
+                  <span style={{ fontSize: '0.72rem', fontWeight: 900, color: '#ffb067', letterSpacing: '0.04em' }}>
+                    ⚙️ TÙY CHỌN 6 TRÒ CHƠI
+                  </span>
+                  {onOpenGameOptions && (
+                    <button
+                      type="button"
+                      className="btn btn-orange btn-sm"
+                      style={{ padding: '3px 9px', fontSize: '0.68rem' }}
+                      onClick={() => {
+                        sound.click();
+                        onOpenGameOptions();
+                      }}
+                    >
+                      <Settings size={11} /> Chỉnh sửa
+                    </button>
+                  )}
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                    gap: 5,
+                    fontSize: '0.68rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
+                    <strong style={{ color: '#ff9c59' }}>1. Lật Thẻ:</strong>{' '}
+                    {roomSettings.memory1Pairs === 10 ? '5×4' : roomSettings.memory1Pairs === 12 ? '6×4' : '4×4'}
+                  </div>
+                  <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
+                    <strong style={{ color: '#ff9c59' }}>2. Bi 98:</strong>{' '}
+                    {roomSettings.lines98Target || 250}đ · {roomSettings.lines98Colors || 7} màu
+                  </div>
+                  <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
+                    <strong style={{ color: '#ff9c59' }}>3. Lật Thẻ Pro:</strong>{' '}
+                    {roomSettings.memory2Pairs === 12 ? '6×4' : roomSettings.memory2Pairs === 18 ? '6×6' : '8×5'}
+                  </div>
+                  <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
+                    <strong style={{ color: '#ff9c59' }}>4. Nối Hình:</strong>{' '}
+                    {roomSettings.onetSize || '12x8'} · {roomSettings.onetGravity !== false ? 'Rơi' : 'Cố định'}
+                  </div>
+                  <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
+                    <strong style={{ color: '#ff9c59' }}>5. Đào Vàng:</strong>{' '}
+                    {roomSettings.goldDiamonds !== false ? '💎' : ''}
+                    {roomSettings.goldPigs !== false ? '🐷' : ''}
+                    {roomSettings.goldTnt !== false ? '🧨' : ''}
+                    {roomSettings.goldDiamonds === false && roomSettings.goldPigs === false && roomSettings.goldTnt === false
+                      ? 'Cơ bản'
+                      : ''}
+                  </div>
+                  <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
+                    <strong style={{ color: '#ff9c59' }}>6. Ghép Tranh:</strong>{' '}
+                    {roomSettings.jigsawGrid || 8}×{roomSettings.jigsawGrid || 8}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <button
                 type="button"
@@ -607,7 +690,7 @@ export default function HomeScreen({
               </button>
               <button
                 type="button"
-                className="btn btn-cyan btn-pill"
+                className="btn btn-orange btn-pill"
                 onClick={() => {
                   sound.click();
                   onOpenCustomHost();

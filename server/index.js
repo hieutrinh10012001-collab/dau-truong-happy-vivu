@@ -34,11 +34,12 @@ const io = new Server(server, {
 });
 
 const ROUNDS_META = [
-  { id: 1, key: 'memory', name: 'Memory Match', defaultQuota: 50 },
-  { id: 2, key: 'tubes', name: 'Cyber Liquid Tubes', defaultQuota: 25 },
-  { id: 3, key: 'tetris', name: 'Tetris Sprint', defaultQuota: 15 },
-  { id: 4, key: 'unblock', name: 'Unblock Matrix', defaultQuota: 10 },
-  { id: 5, key: 'jigsaw', name: 'Jigsaw Shift', defaultQuota: 5 },
+  { id: 1, key: 'memory1', name: 'Lật Thẻ 4×4', defaultQuota: 70 },
+  { id: 2, key: 'lines98', name: 'Bi Màu 98', defaultQuota: 50 },
+  { id: 3, key: 'memory2', name: 'Lật Thẻ Cao Cấp', defaultQuota: 30 },
+  { id: 4, key: 'onet', name: 'Nối Hình', defaultQuota: 15 },
+  { id: 5, key: 'goldminer', name: 'Đào Vàng Happy Vivu', defaultQuota: 10 },
+  { id: 6, key: 'jigsaw', name: 'Ghép Tranh', defaultQuota: 5 },
 ];
 
 const BOT_NAMES = [
@@ -59,12 +60,19 @@ const COLORS = [
 const DEFAULT_SETTINGS = {
   botCount: 0, // Pure real online players by default; Host can add AI bots in Custom Room
   maxPlayers: 100,
-  jigsawGrid: 8,
-  tubeMode: 10,
-  tetrisTarget: 15,
-  memoryPairs: 20,
   roundDuration: 300,
   allowGuests: true,
+  memory1Pairs: 8,
+  lines98Target: 250,
+  lines98Colors: 7,
+  memory2Pairs: 20,
+  onetSize: '12x8',
+  onetGravity: true,
+  goldTarget: 1200,
+  goldDiamonds: true,
+  goldPigs: true,
+  goldTnt: true,
+  jigsawGrid: 8,
 };
 
 // Vòng 5 (Jigsaw Shift) uses Happy Vivu staff photos streamed directly from AppSheet (with Vietnam landmarks fallback)
@@ -979,7 +987,7 @@ if (fs.existsSync(DIST_DIR)) {
   );
   app.get('/{*splat}', (_req, res) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.sendFile(path.join(DIST_DIR, 'index.html'));
+    res.sendFile('index.html', { root: DIST_DIR });
   });
 } else {
   app.get('/', (_req, res) => {

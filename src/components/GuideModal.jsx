@@ -9,7 +9,9 @@ export default function GuideModal({ onClose }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <BookOpen size={18} color="#ff8a3d" />
-            <h2 style={{ fontSize: '1.08rem', fontWeight: 900 }}>Luật Chơi 5 Vòng — Đấu Trường Happy Vivu</h2>
+            <h2 style={{ fontSize: '1.08rem', fontWeight: 900, color: '#ff9c59' }}>
+              Luật Chơi 6 Vòng — Đấu Trường Happy Vivu
+            </h2>
           </div>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={16} />
@@ -17,7 +19,7 @@ export default function GuideModal({ onClose }) {
         </div>
 
         <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14, lineHeight: 1.5 }}>
-          Tối đa <strong>100 thí sinh</strong> tranh tài tốc độ & trí tuệ qua <strong>5 vòng đấu loại trực tiếp</strong> (Top 50 → Top 25 → Top 15 → Top 10 → Top 5) để ghi danh trên <strong>Bục Vinh Quang Top 5 Chung Cuộc</strong>!
+          Tối đa <strong>100 thí sinh</strong> tranh tài tốc độ &amp; trí tuệ qua <strong>6 vòng đấu loại trực tiếp</strong> (Top 70 → Top 50 → Top 30 → Top 15 → Top 10 → Top 5) để ghi danh trên <strong>Bục Vinh Quang Chung Cuộc</strong>!
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

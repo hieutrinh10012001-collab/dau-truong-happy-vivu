@@ -5,6 +5,7 @@ export default function AudioDock({
   muted,
   volume,
   musicEnabled,
+  trackLabel = 'Menu',
   lightMode,
   onToggleMute,
   onVolumeChange,
@@ -13,7 +14,6 @@ export default function AudioDock({
 }) {
   return (
     <div className="audio-dock" aria-label="Điều khiển âm thanh, nhạc nền và giao diện">
-      {/* Master Mute + Volume Slider */}
       <button
         type="button"
         className="dock-icon-btn"
@@ -33,7 +33,7 @@ export default function AudioDock({
         value={muted ? 0 : volume}
         onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
         style={{
-          width: 72,
+          width: 68,
           accentColor: '#ff6b1a',
           cursor: 'pointer',
         }}
@@ -42,21 +42,19 @@ export default function AudioDock({
 
       <span className="dock-divider" />
 
-      {/* Puzzle Background Music Toggle */}
       <button
         type="button"
         className={`dock-chip-btn ${musicEnabled && !muted ? 'active-music' : ''}`}
         onClick={onToggleMusic}
-        title={musicEnabled ? 'Tắt nhạc nền Puzzle' : 'Bật nhạc nền Puzzle'}
-        aria-label="Bật/tắt nhạc nền Puzzle"
+        title={musicEnabled ? `Đang phát nhạc: ${trackLabel} — Nhấn để tắt` : 'Bật nhạc nền'}
+        aria-label="Bật/tắt nhạc nền"
       >
         <Music size={14} />
-        <span>{musicEnabled && !muted ? 'Nhạc nền' : 'Tắt nhạc'}</span>
+        <span>{musicEnabled && !muted ? `Nhạc: ${trackLabel}` : 'Tắt nhạc'}</span>
       </button>
 
       <span className="dock-divider" />
 
-      {/* Light / Dark Theme Toggle */}
       <button
         type="button"
         className={`dock-chip-btn ${lightMode ? 'active-light' : ''}`}

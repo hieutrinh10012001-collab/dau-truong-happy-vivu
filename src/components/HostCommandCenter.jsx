@@ -255,7 +255,7 @@ export default function HostCommandCenter({
                 ? 'Đã Kết Thúc Vòng'
                 : 'Phòng Chờ'}
             </span>
-            <span className="badge badge-orange">Vòng {round.id}/5</span>
+            <span className="badge badge-orange">Vòng {round.id}/{ROUNDS_CONFIG.length}</span>
           </div>
           <div
             className="mono"
@@ -278,7 +278,7 @@ export default function HostCommandCenter({
               fontSize: '0.82rem',
               fontWeight: 900,
               letterSpacing: '0.09em',
-              color: '#38bdf8',
+              color: '#ff9c59',
               textTransform: 'uppercase',
             }}
           >
@@ -337,7 +337,7 @@ export default function HostCommandCenter({
               onNextRound();
             }}
           >
-            <SkipForward size={14} /> Chuyển sang Vòng tiếp theo ({Math.min(5, round.id + 1)}/5)
+            <SkipForward size={14} /> Chuyển sang Vòng tiếp theo ({Math.min(ROUNDS_CONFIG.length, round.id + 1)}/{ROUNDS_CONFIG.length})
           </button>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>

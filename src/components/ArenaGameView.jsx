@@ -12,10 +12,10 @@ import {
 import { ROUNDS_CONFIG, formatClock } from '../data/arenaConfig';
 import { sound } from '../utils/sound';
 import JigsawShift from '../games/JigsawShift';
-import CyberLiquidTubes from '../games/CyberLiquidTubes';
-import TetrisSprint from '../games/TetrisSprint';
-import UnblockMatrix from '../games/UnblockMatrix';
 import MemoryMatch from '../games/MemoryMatch';
+import Lines98 from '../games/Lines98';
+import OnetConnect from '../games/OnetConnect';
+import GoldMiner from '../games/GoldMiner';
 import RoundIntroOverlay from './RoundIntroOverlay';
 
 export default function ArenaGameView({
@@ -79,7 +79,7 @@ export default function ArenaGameView({
           />
 
           <span className="badge badge-orange-solid mono" style={{ fontSize: '0.75rem' }}>
-            V{round.id}/5
+            V{round.id}/{ROUNDS_CONFIG.length}
           </span>
           <strong style={{ fontSize: '0.96rem', letterSpacing: '-0.01em' }}>{round.name}</strong>
           <span className="badge badge-emerald-solid mono" style={{ fontSize: '0.72rem' }}>
@@ -156,13 +156,13 @@ export default function ArenaGameView({
               </div>
             </div>
 
-            {(round.key === 'tubes' || round.key === 'unblock') && (
+            {(round.key === 'lines98' || round.key === 'onet' || round.key === 'goldminer') && (
               <button
                 className="btn btn-navy btn-sm"
                 style={{ width: '100%', marginTop: 10 }}
                 onClick={handleResetPuzzle}
               >
-                <RotateCcw size={13} /> Làm lại
+                <RotateCcw size={13} /> Chơi lại ván này
               </button>
             )}
           </div>
@@ -249,16 +249,16 @@ export default function ArenaGameView({
           {/* Quick Round Switcher — Admin test mode only */}
           {isAdminPage && (
             <div className="glass-panel sidebar-card" style={{ padding: 11 }}>
-              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: 7 }}>
-                CHUYỂN NHANH 5 VÒNG (HOST)
+              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#ffb067', marginBottom: 7 }}>
+                CHUYỂN NHANH 6 VÒNG (HOST)
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 5 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }}>
                 {ROUNDS_CONFIG.map((r, idx) => (
                   <button
                     key={r.id}
                     type="button"
                     className={`btn btn-sm mono ${idx === roundIndex ? 'btn-orange' : 'btn-navy'}`}
-                    style={{ padding: '6px 0', fontSize: '0.74rem' }}
+                    style={{ padding: '6px 0', fontSize: '0.72rem' }}
                     onClick={() => {
                       sound.click();
                       onSelectRound(idx);
@@ -282,45 +282,57 @@ export default function ArenaGameView({
             )}
           </div>
 
+          {!showIntro && round.key === 'memory1' && (
+            <MemoryMatch
+              key={`memory1-${roundIndex}-${roomSettings.memory1Pairs || 8}`}
+              pairCount={roomSettings.memory1Pairs || 8}
+              onProgress={onMyProgress}
+              onComplete={onMyComplete}
+            />
+          )}
+          {!showIntro && round.key === 'lines98' && (
+            <Lines98
+              key={`lines98-${roundIndex}-${resetTrigger}-${roomSettings.lines98Target || 250}-${roomSettings.lines98Colors || 7}`}
+              targetScore={roomSettings.lines98Target || 250}
+              numColors={roomSettings.lines98Colors || 7}
+              onProgress={onMyProgress}
+              onComplete={onMyComplete}
+            />
+          )}
+          {!showIntro && round.key === 'memory2' && (
+            <MemoryMatch
+              key={`memory2-${roundIndex}-${roomSettings.memory2Pairs || 20}`}
+              pairCount={roomSettings.memory2Pairs || 20}
+              onProgress={onMyProgress}
+              onComplete={onMyComplete}
+            />
+          )}
+          {!showIntro && round.key === 'onet' && (
+            <OnetConnect
+              key={`onet-${roundIndex}-${resetTrigger}-${roomSettings.onetSize || '12x8'}-${roomSettings.onetGravity !== false}`}
+              sizeKey={roomSettings.onetSize || '12x8'}
+              gravity={roomSettings.onetGravity !== false}
+              onProgress={onMyProgress}
+              onComplete={onMyComplete}
+            />
+          )}
+          {!showIntro && round.key === 'goldminer' && (
+            <GoldMiner
+              key={`goldminer-${roundIndex}-${resetTrigger}-${roomSettings.goldTarget || 1200}`}
+              targetScore={roomSettings.goldTarget || 1200}
+              enableDiamonds={roomSettings.goldDiamonds !== false}
+              enablePigs={roomSettings.goldPigs !== false}
+              enableTnt={roomSettings.goldTnt !== false}
+              onProgress={onMyProgress}
+              onComplete={onMyComplete}
+            />
+          )}
           {!showIntro && round.key === 'jigsaw' && (
             <JigsawShift
               key={`jigsaw-${roundIndex}-${jigsawImageIndex}`}
               gridSize={roomSettings.jigsawGrid || 8}
               imageIndex={jigsawImageIndex}
               imageName={jigsawImageName}
-              onProgress={onMyProgress}
-              onComplete={onMyComplete}
-            />
-          )}
-          {!showIntro && round.key === 'tubes' && (
-            <CyberLiquidTubes
-              key={`tubes-${roundIndex}-${roomSettings.tubeMode || 10}`}
-              tubeMode={roomSettings.tubeMode || 10}
-              onProgress={onMyProgress}
-              onComplete={onMyComplete}
-              resetTrigger={resetTrigger}
-            />
-          )}
-          {!showIntro && round.key === 'tetris' && (
-            <TetrisSprint
-              key={`tetris-${roundIndex}`}
-              targetLines={roomSettings.tetrisTarget}
-              onProgress={onMyProgress}
-              onComplete={onMyComplete}
-            />
-          )}
-          {!showIntro && round.key === 'unblock' && (
-            <UnblockMatrix
-              key={`unblock-${roundIndex}`}
-              onProgress={onMyProgress}
-              onComplete={onMyComplete}
-              resetTrigger={resetTrigger}
-            />
-          )}
-          {!showIntro && round.key === 'memory' && (
-            <MemoryMatch
-              key={`memory-${roundIndex}`}
-              pairCount={roomSettings.memoryPairs}
               onProgress={onMyProgress}
               onComplete={onMyComplete}
             />

@@ -6,24 +6,28 @@ import {
   Users,
   Search,
   Puzzle,
-  FlaskConical,
-  LayoutGrid,
-  MoveHorizontal,
+  CircleDot,
+  Grid2X2,
+  GitBranch,
+  Pickaxe,
   Sparkles,
   Play,
   Crown,
   Check,
   Megaphone,
+  ShieldCheck,
+  Zap,
 } from 'lucide-react';
 import { ROUNDS_CONFIG, PRESET_AVATARS, getRoundQuota } from '../data/arenaConfig';
 import { sound } from '../utils/sound';
 
 const ROUND_ICONS = {
+  memory1: Grid2X2,
+  lines98: CircleDot,
+  memory2: Sparkles,
+  onet: GitBranch,
+  goldminer: Pickaxe,
   jigsaw: Puzzle,
-  tubes: FlaskConical,
-  tetris: LayoutGrid,
-  unblock: MoveHorizontal,
-  memory: Sparkles,
 };
 
 export default function LobbyScreen({
@@ -277,13 +281,30 @@ export default function LobbyScreen({
           </div>
         </div>
 
-        {/* Right: 5-Round Roadmap */}
+        {/* Right: 6-Round Roadmap (Modern Orange Header matching Image 1) */}
         <div className="glass-panel-orange" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: '0.9rem', fontWeight: 800, letterSpacing: '0.03em' }}>
-              LỘ TRÌNH CÁC VÒNG ĐẤU
-            </h2>
-            <span className="badge badge-amber">5 VÒNG</span>
+            <div>
+              <h2 style={{ fontSize: '0.96rem', fontWeight: 900, letterSpacing: '0.03em', color: '#ff8a3d' }}>
+                ĐẤU TRƯỜNG HAPPY VIVU
+              </h2>
+              <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                Giải đấu giao lưu sinh tồn — Vui Chu Du
+              </div>
+            </div>
+            <span className="badge badge-orange-solid">6 VÒNG</span>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <span className="badge badge-orange" style={{ fontSize: '0.66rem' }}>
+              <Zap size={11} /> Xếp hạng: Vòng cuối
+            </span>
+            <span className="badge badge-cyan" style={{ fontSize: '0.66rem' }}>
+              Tối đa {roomSettings.maxPlayers}
+            </span>
+            <span className="badge badge-emerald" style={{ fontSize: '0.66rem' }}>
+              <ShieldCheck size={11} /> {roomSettings.allowGuests ? 'Google & Khách' : 'Yêu cầu Google'}
+            </span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -355,7 +376,7 @@ export default function LobbyScreen({
                 }}
               >
                 <Play size={18} fill="currentColor" />
-                Bắt đầu Đấu Trường (Vòng 1/5)
+                Bắt đầu Đấu Trường (Vòng 1/6)
               </button>
               <div style={{ textAlign: 'center', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                 Mẹo: Bạn có thể nhấn trực tiếp vào bất kỳ vòng nào ở trên để chơi thử ngay!

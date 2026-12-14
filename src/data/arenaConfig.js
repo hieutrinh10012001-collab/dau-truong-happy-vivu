@@ -1,85 +1,131 @@
 export const ROUNDS_CONFIG = [
   {
     id: 1,
-    key: 'memory',
-    name: 'Memory Match',
-    tier: 'Chiến Binh',
-    shortDesc: 'Lật mở và ghép đúng toàn bộ các cặp thẻ biểu tượng.',
-    introControls: 'Chạm trực tiếp vào từng thẻ để lật mở. Ghi nhớ vị trí và ghép đúng 2 thẻ biểu tượng giống nhau nhanh nhất.',
-    defaultQuota: 50,
+    key: 'memory1',
+    name: 'Lật Thẻ 4×4',
+    musicTrack: 'round1',
+    tier: 'Khởi Động',
+    shortDesc: 'Lật mở và ghép đúng toàn bộ các cặp thẻ biểu tượng trên lưới 4×4.',
+    introControls: 'Chạm trực tiếp vào từng thẻ để lật mở. Ghi nhớ vị trí và ghép đúng toàn bộ cặp thẻ nhanh nhất!',
+    defaultQuota: 70,
     duration: 300,
-    accent: '#34d399',
+    accent: '#ff8a3d',
     controls: [
       { title: 'Lật mở thẻ', hint: 'Chạm trực tiếp vào thẻ biểu tượng' },
       { title: 'Quy tắc ghép đôi', hint: 'Lật 2 thẻ giống nhau để mở khóa' },
-      { title: 'Tốc độ mở màn', hint: 'Hoàn thành nhanh nhất để vào Top 50' },
+      { title: 'Tốc độ khởi động', hint: 'Hoàn thành nhanh nhất để vào Top 70' },
     ],
   },
   {
     id: 2,
-    key: 'tubes',
-    name: 'Cyber Liquid Tubes',
+    key: 'lines98',
+    name: 'Bi Màu 98',
+    musicTrack: 'round2',
     tier: 'Chiến Binh',
-    shortDesc: 'Rót phân loại chất lỏng để mỗi ống chỉ chứa 1 màu đồng nhất.',
-    introControls: 'Chạm chọn ống nguồn rồi chạm ống đích để rót các tầng cùng màu. Có thể dùng Hoàn tác hoặc Làm lại.',
-    defaultQuota: 25,
-    duration: 300,
+    shortDesc: 'Xếp 5 bi cùng màu thẳng hàng ngang, dọc hoặc chéo để ghi điểm.',
+    introControls: 'Chạm chọn bi rồi chạm ô trống đích có đường thông thoáng để di chuyển. Xếp đủ 5 bi cùng màu thẳng hàng để ăn điểm!',
+    defaultQuota: 50,
+    duration: 420,
     accent: '#38bdf8',
     controls: [
-      { title: 'Chọn & Rót nước', hint: 'Chạm ống nguồn → Chạm ống đích' },
-      { title: 'Quy tắc rót', hint: 'Cùng màu trên cùng hoặc ống trống' },
-      { title: 'Chơi lại từ đầu', hint: 'Dùng nút Hoàn tác / Làm lại' },
+      { title: 'Chọn & Di chuyển bi', hint: 'Chạm bi → Chạm ô trống đích' },
+      { title: 'Ăn điểm 5 bi thẳng hàng', hint: 'Hàng ngang, dọc hoặc chéo ≥ 5 bi' },
+      { title: 'Bi sắp xuất hiện', hint: 'Chú ý các chấm bi nhỏ báo trước' },
     ],
   },
   {
     id: 3,
-    key: 'tetris',
-    name: 'Tetris Sprint',
+    key: 'memory2',
+    name: 'Lật Thẻ Cao Cấp',
+    musicTrack: 'round3',
     tier: 'Chiến Binh',
-    shortDesc: 'Xếp gạch xóa đủ số hàng mục tiêu nhanh nhất.',
-    introControls: 'Phím ← → (hoặc A/D) di chuyển, ↑/W xoay gạch, ↓ thả nhanh, Space thả cứng ngay, phím C giữ gạch (Hold).',
-    defaultQuota: 15,
-    duration: 300,
-    accent: '#fbbf24',
+    shortDesc: 'Thử thách trí nhớ tốc độ cao — ghép đúng toàn bộ các cặp thẻ biểu tượng.',
+    introControls: 'Lật mở và ghi nhớ các biểu tượng đa sắc trên bàn rộng 8×5. Ghép đúng 2 thẻ giống nhau để khóa mở!',
+    defaultQuota: 30,
+    duration: 420,
+    accent: '#34d399',
     controls: [
-      { title: 'Di chuyển ngang', hint: 'Phím ← → hoặc A / D' },
-      { title: 'Xoay gạch / Hold', hint: 'Phím ↑ / W xoay • C giữ gạch' },
-      { title: 'Thả nhanh / Cứng', hint: 'Phím ↓ thả nhanh • Space thả cứng' },
+      { title: 'Lật mở thẻ', hint: 'Chạm trực tiếp vào thẻ biểu tượng' },
+      { title: 'Quy tắc ghép đôi', hint: 'Lật 2 thẻ giống nhau để mở khóa' },
+      { title: 'Chuẩn giải đấu', hint: 'Hoàn thành bảng 8×5 nhanh nhất' },
     ],
   },
   {
     id: 4,
-    key: 'unblock',
-    name: 'Unblock Matrix',
+    key: 'onet',
+    name: 'Nối Hình',
+    musicTrack: 'round4',
     tier: 'Chiến Binh',
-    shortDesc: 'Trượt các khối chắn đường để đưa Khối Cam-Đỏ thoát ra cửa phải.',
-    introControls: 'Chạm giữ và kéo từng khối dọc/ngang theo chiều của khối để mở đường cho Khối Cam-Đỏ (▶) ra cửa EXIT.',
-    defaultQuota: 10,
-    duration: 300,
-    accent: '#f43f5e',
+    shortDesc: 'Nối 2 ô giống nhau bằng tối đa 3 đoạn thẳng để dọn sạch bảng.',
+    introControls: 'Chạm lần lượt 2 ô có biểu tượng giống nhau sao cho đường nối gãy tối đa 2 góc (3 đoạn thẳng) để ăn cặp!',
+    defaultQuota: 15,
+    duration: 420,
+    accent: '#fbbf24',
     controls: [
-      { title: 'Trượt khối', hint: 'Chạm giữ & kéo theo chiều khối' },
-      { title: 'Đích thoát EXIT', hint: 'Đưa khối có biểu tượng ▶ ra cửa phải' },
-      { title: 'Chơi lại từ đầu', hint: 'Dùng nút Hoàn tác hoặc Làm lại' },
+      { title: 'Chọn & Nối cặp', hint: 'Chạm ô 1 → Chạm ô 2 giống nhau' },
+      { title: 'Luật 3 đoạn thẳng', hint: 'Đường nối không bị chắn, tối đa 2 góc gãy' },
+      { title: 'Tự đảo bảng', hint: 'Dùng nút Gợi ý hoặc Đảo bảng khi bí' },
     ],
   },
   {
     id: 5,
-    key: 'jigsaw',
-    name: 'Jigsaw Shift',
-    tier: 'Chiến Binh',
-    shortDesc: 'Ghép các mảnh theo khớp nối cạnh để hoàn thiện bức ảnh.',
-    introControls: 'Kéo thả mảnh (hoặc chạm chọn mảnh rồi chạm ô đích). Dùng nút Xem ảnh mẫu nếu cần hỗ trợ.',
-    defaultQuota: 5,
+    key: 'goldminer',
+    name: 'Đào Vàng Happy Vivu',
+    musicTrack: 'round5',
+    tier: 'Siêu Đấu Sĩ',
+    shortDesc: 'Thả móc câu kéo vàng, kim cương, túi bí ẩn để đạt đủ điểm mục tiêu nhanh nhất.',
+    introControls: 'Nhấn ↓, Space hoặc chạm màn hình để thả móc câu. Nhấn ↑ / phím E (hoặc nút Thuốc nổ) để phá đá đang kéo!',
+    defaultQuota: 10,
     duration: 300,
     accent: '#ff6b1a',
     controls: [
+      { title: 'Thả móc câu', hint: 'Chạm màn hình / Space / phím ↓' },
+      { title: 'Ném thuốc nổ phá đá', hint: 'Phím ↑ / E hoặc nút 🧨 Thuốc nổ' },
+      { title: 'Săn điểm thưởng', hint: 'Ưu tiên Kim cương, Vàng to & Lợn chạy' },
+    ],
+  },
+  {
+    id: 6,
+    key: 'jigsaw',
+    name: 'Ghép Tranh',
+    musicTrack: 'round6',
+    tier: 'Chung Kết',
+    shortDesc: 'Ghép các mảnh theo khớp nối cạnh để hoàn thiện bức ảnh nhân sự Happy Vivu.',
+    introControls: 'Kéo thả mảnh tự do trong khung tranh (hoặc chạm chọn rồi chạm khung). Khi ghép đúng, các mảnh sẽ tự hít khớp thành cụm!',
+    defaultQuota: 5,
+    duration: 420,
+    accent: '#ff6b1a',
+    controls: [
       { title: 'Kéo đặt mảnh', hint: 'Chạm giữ & kéo vào khung tranh' },
-      { title: 'Chạm chọn & đặt', hint: 'Chạm chọn mảnh → Chạm ô đích' },
-      { title: 'Xoay mảnh / Tiện ích', hint: 'Dùng thanh công cụ dưới màn hình' },
+      { title: 'Chạm chọn & đặt', hint: 'Chạm chọn mảnh → Chạm khung đích' },
+      { title: 'Tiện ích hỗ trợ', hint: 'Dùng thanh công cụ dưới màn hình' },
     ],
   },
 ];
+
+export const DEFAULT_GAME_SETTINGS = {
+  botCount: 0,
+  maxPlayers: 100,
+  roundDuration: 300,
+  allowGuests: true,
+  // Trò 1: Lật thẻ mặc định 4x4 (8 cặp)
+  memory1Pairs: 8,
+  // Trò 2: Bi màu 98
+  lines98Target: 250,
+  lines98Colors: 7,
+  // Trò 3: Lật thẻ cao cấp mặc định 8x5 (20 cặp)
+  memory2Pairs: 20,
+  // Trò 4: Nối hình mặc định 12x8 (48 cặp) + Rơi xuống
+  onetSize: '12x8', // '8x6' | '10x7' | '12x8'
+  onetGravity: true,
+  // Trò 5: Đào vàng Happy Vivu
+  goldTarget: 1200,
+  goldDiamonds: true,
+  goldPigs: true,
+  goldTnt: true,
+  // Trò 6: Ghép tranh giữ nguyên 8x8 / 10x10
+  jigsawGrid: 8,
+};
 
 export const PRESET_AVATARS = [
   { id: 'av1', label: '✈️', bg: 'linear-gradient(135deg, #ff6b1a, #ea580c)' },
@@ -102,8 +148,6 @@ const BOT_FIRST_NAMES = [
   'Ngọc Hoàng', 'Bùi Thị Hương Giang', 'Thùy Linh Hoàng', 'Ngọc Thảo', 'Hải Đăng Nguyễn',
   'Phương Thảo Trần Thị', 'Khôi Nguyễn Hữu', 'Đức Nguyễn', 'Quân Hoàng', 'Huế Hồng',
   'Bảo Nguyên', 'Hoàn Bùi', 'Lâm Tùng', 'Nam Lê Hoài', 'Lê Quế', 'Kiên Nguyễn',
-  'Nguyễn Quốc Bảo', 'Nhung Vũ', 'Nguyễn Việt Anh', 'Hà Công Sinh', 'Thuật Nguyễn',
-  'Gia Huy Nguyễn', 'Tùng Phạm', 'Miêu Nè', 'Luân Huỳnh', 'Đức Mạnh', 'Ánh Linh',
 ];
 
 const AVATAR_COLORS = [
@@ -111,7 +155,7 @@ const AVATAR_COLORS = [
   '#ec4899', '#06b6d4', '#ef4444', '#6366f1', '#14b8a6',
 ];
 
-export function generateBotRoster(count = 199) {
+export function generateBotRoster(count = 20) {
   const bots = [];
   for (let i = 0; i < count; i++) {
     const baseName = BOT_FIRST_NAMES[i % BOT_FIRST_NAMES.length];
@@ -132,12 +176,12 @@ export function generateBotRoster(count = 199) {
       isBot: true,
       alive: true,
       banned: false,
-      status: 'playing', // 'playing' | 'done' | 'eliminated' | 'offline'
+      status: 'playing',
       progress: 0,
       roundTime: null,
       totalTime: 0,
       roundsCleared: 0,
-      skill: 0.45 + Math.random() * 0.95, // speed factor
+      skill: 0.45 + Math.random() * 0.95,
     });
   }
   return bots;

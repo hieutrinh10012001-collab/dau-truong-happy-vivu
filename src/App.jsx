@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   ROUNDS_CONFIG,
+  DEFAULT_GAME_SETTINGS,
   generateBotRoster,
   generatePin,
   PRESET_AVATARS,
@@ -18,16 +19,7 @@ import CustomRoomModal from './components/CustomRoomModal';
 import GuideModal from './components/GuideModal';
 import AudioDock from './components/AudioDock';
 
-const DEFAULT_SETTINGS = {
-  botCount: 0,
-  maxPlayers: 100,
-  jigsawGrid: 8,
-  tubeMode: 10,
-  tetrisTarget: 15,
-  memoryPairs: 20,
-  roundDuration: 300,
-  allowGuests: true,
-};
+const DEFAULT_SETTINGS = { ...DEFAULT_GAME_SETTINGS };
 
 function getInitialPinFromUrl() {
   try {
@@ -75,6 +67,7 @@ export default function App() {
   const [roomPin, setRoomPin] = useState(() => getInitialPinFromUrl());
   const [roomSettings, setRoomSettings] = useState(DEFAULT_SETTINGS);
   const [showCustomModal, setShowCustomModal] = useState(false);
+  const [customModalMode, setCustomModalMode] = useState('create'); // 'create' | 'save'
   const [showGuide, setShowGuide] = useState(false);
 
   // Google Auth State
@@ -357,6 +350,21 @@ export default function App() {
   useEffect(() => {
     sound.setMusicEnabled(musicEnabled);
   }, [musicEnabled]);
+
+  // Dynamic background music: Menu BGM + unique melody per round + Victory track
+  const activeMusicTrack = useMemo(() => {
+    if (view === 'playing') {
+      return ROUNDS_CONFIG[roundIndex]?.musicTrack || 'round1';
+    }
+    if (view === 'round_result' || view === 'final_podium') {
+      return 'victory';
+    }
+    return 'menu';
+  }, [view, roundIndex]);
+
+  useEffect(() => {
+    sound.setMusicTrack(activeMusicTrack);
+  }, [activeMusicTrack]);
 
   useEffect(() => {
     const unlock = () => sound.unlockFromGesture();
@@ -657,7 +665,7 @@ export default function App() {
       .filter((p) => !p.banned)
       .map((p) => ({
         ...p,
-        roundsCleared: p.roundsCleared || (p.alive ? 5 : 1),
+        roundsCleared: p.roundsCleared || (p.alive ? ROUNDS_CONFIG.length : 1),
         totalTime: p.totalTime > 0 ? p.totalTime : 520 + Math.random() * 240,
       }))
       .sort((a, b) => {
@@ -742,6 +750,12 @@ export default function App() {
     setTimeLeft(roomSettings.roundDuration);
     setRoundPhase('idle');
     setView('host');
+  };
+
+  // Save 6-game options directly on Main Menu (without creating a room yet)
+  const handleSaveGameOptions = (nextSettings) => {
+    setRoomSettings(nextSettings);
+    setShowCustomModal(false);
   };
 
   // Host Custom Room
@@ -845,9 +859,17 @@ export default function App() {
             onGoogleSignOut={handleGoogleSignOut}
             playerProfile={playerProfile}
             setPlayerProfile={setPlayerProfile}
+            roomSettings={roomSettings}
             onJoinRoom={handleJoinRoom}
             onQuickHost={handleQuickHost}
-            onOpenCustomHost={() => setShowCustomModal(true)}
+            onOpenCustomHost={() => {
+              setCustomModalMode('create');
+              setShowCustomModal(true);
+            }}
+            onOpenGameOptions={() => {
+              setCustomModalMode('save');
+              setShowCustomModal(true);
+            }}
           />
         )}
 
@@ -909,6 +931,7 @@ export default function App() {
             eliminated={myEliminated}
             stats={stats}
             top15={top15}
+            participants={participants}
             timeLeft={timeLeft}
             onNextRound={handleNextRound}
             onRetryRound={() => launchRound(roundIndex, 'playing', false)}
@@ -1025,11 +1048,12 @@ export default function App() {
           />
         )}
 
-        {/* Audio, Puzzle Music & Light/Dark Theme Dock */}
+        {/* Audio, Dynamic BGM & Light/Dark Theme Dock */}
         <AudioDock
           muted={muted}
           volume={volume}
           musicEnabled={musicEnabled}
+          trackLabel={sound.getTrackLabel(activeMusicTrack)}
           lightMode={lightMode}
           onToggleMute={() => setMuted((m) => !m)}
           onVolumeChange={(v) => {
@@ -1054,8 +1078,9 @@ export default function App() {
         {showCustomModal && (
           <CustomRoomModal
             initialSettings={roomSettings}
+            mode={customModalMode}
             onClose={() => setShowCustomModal(false)}
-            onCreate={handleCreateCustomRoom}
+            onCreate={customModalMode === 'save' ? handleSaveGameOptions : handleCreateCustomRoom}
           />
         )}
 
