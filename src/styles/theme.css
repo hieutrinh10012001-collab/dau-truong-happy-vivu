@@ -1652,3 +1652,113 @@ body {
     filter: blur(0px) drop-shadow(0 0 22px rgba(255, 138, 61, 0.72)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
   }
 }
+
+/* ================= MOBILE & TOUCH OPTIMIZATION ================= */
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+button, .btn, .memory-card, .lines98-ball {
+  touch-action: manipulation;
+}
+
+@media (max-width: 960px) {
+  .arena-topbar {
+    height: auto;
+    min-height: 48px;
+    padding: 6px 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .timer-pill {
+    font-size: 1rem;
+    padding: 3px 12px;
+  }
+
+  .arena-main {
+    grid-template-columns: 1fr;
+    padding: 10px 8px 86px;
+    gap: 10px;
+  }
+
+  /* Show active game stage FIRST on phones so players don't scroll past sidebars */
+  .game-stage-panel {
+    order: -1;
+    min-height: auto;
+    padding: 40px 8px 14px;
+    border-radius: 14px;
+  }
+
+  .lobby-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .host-stats-6 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .audio-dock {
+    bottom: 10px;
+    right: 10px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  .home-wrapper {
+    padding: 14px 10px 76px;
+  }
+
+  .join-card {
+    padding: 20px 16px 18px;
+  }
+
+  .brand-title {
+    font-size: 1.38rem;
+  }
+
+  .pin-input-big {
+    font-size: 1.65rem;
+    letter-spacing: 0.24em;
+    padding: 10px 12px;
+  }
+
+  .round-intro-card {
+    padding: 18px 14px;
+    width: 94vw;
+  }
+
+  .round-intro-number {
+    font-size: 4.4rem;
+  }
+
+  .tetris-touch-pad {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    max-width: 360px;
+    gap: 7px !important;
+  }
+
+  .tetris-touch-pad .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 6px;
+    font-size: 0.78rem;
+  }
+
+  .memory-grid {
+    gap: 5px;
+  }
+
+  .sidebar-card {
+    padding: 11px;
+  }
+
+  .stat-mini-val {
+    font-size: 1rem;
+  }
+}

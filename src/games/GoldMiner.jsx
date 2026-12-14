@@ -815,7 +815,10 @@ export default function GoldMiner({
 
       {/* Interactive 60fps Gold Miner Canvas */}
       <div
-        onClick={dropClaw}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          dropClaw();
+        }}
         style={{
           width: '100%',
           maxWidth: W,
@@ -825,6 +828,7 @@ export default function GoldMiner({
           boxShadow: '0 0 34px rgba(255, 107, 26, 0.25)',
           cursor: 'pointer',
           userSelect: 'none',
+          touchAction: 'none',
         }}
       >
         <canvas
@@ -836,19 +840,31 @@ export default function GoldMiner({
       </div>
 
       {/* Action Buttons */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button type="button" className="btn btn-orange" onClick={dropClaw}>
-          <ArrowDown size={17} /> Thả móc câu (Space / ↓)
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', width: '100%', maxWidth: W }}>
+        <button
+          type="button"
+          className="btn btn-orange"
+          style={{ flex: '1 1 160px', minHeight: 46, touchAction: 'manipulation' }}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            dropClaw();
+          }}
+        >
+          <ArrowDown size={18} /> Thả móc câu
         </button>
         {enableTnt && (
           <button
             type="button"
             className="btn btn-rose"
+            style={{ flex: '1 1 160px', minHeight: 46, touchAction: 'manipulation' }}
             disabled={hud.dynamite <= 0 || !hud.reelingHeavy}
-            onClick={throwDynamite}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              throwDynamite();
+            }}
             title="Dùng khi đang kéo phải đá nặng để phá nổ ngay!"
           >
-            <Flame size={16} /> Ném thuốc nổ (↑ / E) ×{hud.dynamite}
+            <Flame size={17} /> Thuốc nổ ×{hud.dynamite}
           </button>
         )}
       </div>

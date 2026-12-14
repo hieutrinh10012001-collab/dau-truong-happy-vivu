@@ -512,30 +512,57 @@ export default function TetrisSprint({ targetLines = 15, onProgress, onComplete 
       </div>
 
       {/* On-screen Arcade Touch / Click Controls */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button type="button" className="btn btn-navy btn-sm" onClick={() => move(-1, 0)}>
-          <ArrowLeft size={16} />
-        </button>
-        <button type="button" className="btn btn-navy btn-sm" onClick={() => move(1, 0)}>
-          <ArrowRight size={16} />
-        </button>
-        <button type="button" className="btn btn-cyan btn-sm" onClick={rotate}>
-          <RotateCw size={15} /> Xoay
+      <div className="tetris-touch-pad" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <button
+          type="button"
+          className="btn btn-navy btn-sm"
+          style={{ minWidth: 48, minHeight: 44, touchAction: 'manipulation' }}
+          onPointerDown={(e) => { e.preventDefault(); move(-1, 0); }}
+        >
+          <ArrowLeft size={18} />
         </button>
         <button
           type="button"
           className="btn btn-navy btn-sm"
-          onClick={() => {
+          style={{ minWidth: 48, minHeight: 44, touchAction: 'manipulation' }}
+          onPointerDown={(e) => { e.preventDefault(); move(1, 0); }}
+        >
+          <ArrowRight size={18} />
+        </button>
+        <button
+          type="button"
+          className="btn btn-cyan btn-sm"
+          style={{ minHeight: 44, touchAction: 'manipulation' }}
+          onPointerDown={(e) => { e.preventDefault(); rotate(); }}
+        >
+          <RotateCw size={16} /> Xoay
+        </button>
+        <button
+          type="button"
+          className="btn btn-navy btn-sm"
+          style={{ minHeight: 44, touchAction: 'manipulation' }}
+          onPointerDown={(e) => {
+            e.preventDefault();
             if (!move(0, 1)) lockPiece();
           }}
         >
-          <ArrowDown size={16} /> Xuống
+          <ArrowDown size={18} /> Xuống
         </button>
-        <button type="button" className="btn btn-orange btn-sm" onClick={hardDrop}>
-          <ChevronsDown size={16} /> Thả cứng (Space)
+        <button
+          type="button"
+          className="btn btn-orange btn-sm"
+          style={{ minHeight: 44, touchAction: 'manipulation' }}
+          onPointerDown={(e) => { e.preventDefault(); hardDrop(); }}
+        >
+          <ChevronsDown size={18} /> Thả cứng
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={holdPiece}>
-          <Repeat size={14} /> Hold
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          style={{ minHeight: 44, touchAction: 'manipulation' }}
+          onPointerDown={(e) => { e.preventDefault(); holdPiece(); }}
+        >
+          <Repeat size={15} /> Hold
         </button>
       </div>
     </div>
