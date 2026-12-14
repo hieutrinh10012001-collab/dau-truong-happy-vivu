@@ -37,7 +37,7 @@ const TRACKS = {
     ],
   },
   round2: {
-    label: 'Bi Màu 98',
+    label: '2048',
     stepMs: 230,
     wave: 'triangle',
     melody: [

@@ -35,7 +35,7 @@ const io = new Server(server, {
 
 const ROUNDS_META = [
   { id: 1, key: 'memory1', name: 'Lật Thẻ 4×4', defaultQuota: 50 },
-  { id: 2, key: 'lines98', name: 'Bi Màu 98', defaultQuota: 25 },
+  { id: 2, key: 'game2048', name: '2048', defaultQuota: 25 },
   { id: 3, key: 'tetris', name: 'Tetris Sprint', defaultQuota: 15 },
   { id: 4, key: 'onet', name: 'Nối Hình', defaultQuota: 10 },
   { id: 5, key: 'goldminer', name: 'Đào Vàng Happy Vivu', defaultQuota: 5 },
@@ -63,8 +63,8 @@ const DEFAULT_SETTINGS = {
   roundDuration: 300,
   allowGuests: true,
   memory1Pairs: 8,
-  lines98Target: 250,
-  lines98Colors: 7,
+  g2048Target: 2048,
+  g2048Grid: 4,
   tetrisTarget: 15,
   onetSize: '12x8',
   onetGravity: true,

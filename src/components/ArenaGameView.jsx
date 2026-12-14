@@ -13,7 +13,7 @@ import { ROUNDS_CONFIG, formatClock } from '../data/arenaConfig';
 import { sound } from '../utils/sound';
 import JigsawShift from '../games/JigsawShift';
 import MemoryMatch from '../games/MemoryMatch';
-import Lines98 from '../games/Lines98';
+import Game2048 from '../games/Game2048';
 import TetrisSprint from '../games/TetrisSprint';
 import OnetConnect from '../games/OnetConnect';
 import GoldMiner from '../games/GoldMiner';
@@ -157,7 +157,7 @@ export default function ArenaGameView({
               </div>
             </div>
 
-            {(round.key === 'lines98' || round.key === 'onet' || round.key === 'goldminer') && (
+            {(round.key === 'game2048' || round.key === 'onet' || round.key === 'goldminer') && (
               <button
                 className="btn btn-navy btn-sm"
                 style={{ width: '100%', marginTop: 10 }}
@@ -291,11 +291,11 @@ export default function ArenaGameView({
               onComplete={onMyComplete}
             />
           )}
-          {!showIntro && round.key === 'lines98' && (
-            <Lines98
-              key={`lines98-${roundIndex}-${resetTrigger}-${roomSettings.lines98Target || 250}-${roomSettings.lines98Colors || 7}`}
-              targetScore={roomSettings.lines98Target || 250}
-              numColors={roomSettings.lines98Colors || 7}
+          {!showIntro && round.key === 'game2048' && (
+            <Game2048
+              key={`game2048-${roundIndex}-${resetTrigger}-${roomSettings.g2048Target || 2048}-${roomSettings.g2048Grid || 4}`}
+              targetTile={roomSettings.g2048Target || 2048}
+              gridSize={roomSettings.g2048Grid || 4}
               onProgress={onMyProgress}
               onComplete={onMyComplete}
             />

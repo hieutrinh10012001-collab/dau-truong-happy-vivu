@@ -648,8 +648,8 @@ export default function HomeScreen({
                     {roomSettings.memory1Pairs === 10 ? '5×4' : roomSettings.memory1Pairs === 12 ? '6×4' : '4×4'}
                   </div>
                   <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
-                    <strong style={{ color: '#ff9c59' }}>2. Bi 98:</strong>{' '}
-                    {roomSettings.lines98Target || 250}đ · {roomSettings.lines98Colors || 7} màu
+                    <strong style={{ color: '#ff9c59' }}>2. 2048:</strong>{' '}
+                    {roomSettings.g2048Target || 2048} · {roomSettings.g2048Grid || 4}×{roomSettings.g2048Grid || 4}
                   </div>
                   <div style={{ padding: '4px 7px', borderRadius: 7, background: 'rgba(6, 15, 34, 0.58)', border: '1px solid rgba(255, 138, 61, 0.22)' }}>
                     <strong style={{ color: '#ff9c59' }}>3. Tetris Sprint:</strong>{' '}

@@ -6,7 +6,7 @@ import {
   Users,
   Search,
   Puzzle,
-  CircleDot,
+  Hash,
   Grid2X2,
   GitBranch,
   Pickaxe,
@@ -23,7 +23,7 @@ import { sound } from '../utils/sound';
 
 const ROUND_ICONS = {
   memory1: Grid2X2,
-  lines98: CircleDot,
+  game2048: Hash,
   tetris: LayoutGrid,
   onet: GitBranch,
   goldminer: Pickaxe,

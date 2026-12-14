@@ -18,19 +18,19 @@ export const ROUNDS_CONFIG = [
   },
   {
     id: 2,
-    key: 'lines98',
-    name: 'Bi Màu 98',
+    key: 'game2048',
+    name: '2048',
     musicTrack: 'round2',
     tier: 'Chiến Binh',
-    shortDesc: 'Xếp 5 bi cùng màu thẳng hàng ngang, dọc hoặc chéo để ghi điểm.',
-    introControls: 'Chạm chọn bi rồi chạm ô trống đích có đường thông thoáng để di chuyển. Xếp đủ 5 bi cùng màu thẳng hàng để ăn điểm!',
+    shortDesc: 'Trượt và gộp các ô số giống nhau để tạo thành ô mục tiêu 2048 nhanh nhất.',
+    introControls: 'Điện thoại: Vuốt ← ↑ → ↓ trực tiếp trên bảng. Máy tính: Dùng phím mũi tên hoặc WASD để gộp số đạt ô mục tiêu!',
     defaultQuota: 25,
     duration: 420,
-    accent: '#38bdf8',
+    accent: '#ff8a3d',
     controls: [
-      { title: 'Chọn & Di chuyển bi', hint: 'Chạm bi → Chạm ô trống đích' },
-      { title: 'Ăn điểm 5 bi thẳng hàng', hint: 'Hàng ngang, dọc hoặc chéo ≥ 5 bi' },
-      { title: 'Bi sắp xuất hiện', hint: 'Chú ý các chấm bi nhỏ báo trước' },
+      { title: 'Cảm ứng (Điện thoại)', hint: 'Vuốt ← ↑ → ↓ trực tiếp trên bảng số' },
+      { title: 'Bàn phím (Máy tính)', hint: 'Phím mũi tên hoặc W A S D' },
+      { title: 'Mục tiêu vòng 2', hint: 'Gộp đạt ô mục tiêu nhanh nhất để vào Top 25' },
     ],
   },
   {
@@ -110,9 +110,9 @@ export const DEFAULT_GAME_SETTINGS = {
   allowGuests: true,
   // Trò 1: Lật thẻ mặc định 4x4 (8 cặp)
   memory1Pairs: 8,
-  // Trò 2: Bi màu 98
-  lines98Target: 250,
-  lines98Colors: 7,
+  // Trò 2: 2048
+  g2048Target: 2048,
+  g2048Grid: 4,
   // Trò 3: Tetris Sprint (mặc định 15 hàng)
   tetrisTarget: 15,
   // Trò 4: Nối hình mặc định 12x8 (48 cặp) + Rơi xuống

@@ -103,32 +103,39 @@ export default function CustomRoomModal({ initialSettings, onClose, onCreate, mo
             </div>
           </div>
 
-          {/* Trò 2: Bi màu 98 */}
+          {/* Trò 2: 2048 */}
           <div>
             <label className="field-label" style={{ color: '#ffb067' }}>
-              TRÒ 2: BI MÀU 98 — ĐIỂM MỤC TIÊU & SỐ MÀU BI
+              TRÒ 2: 2048 — Ô MỤC TIÊU &amp; KÍCH THƯỚC BẢNG
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 6 }}>
-              {[100, 200, 250, 350].map((pts) => (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 6 }}>
+              {[
+                { val: 512, label: '512 (Nhanh)' },
+                { val: 1024, label: '1024 (Chuẩn)' },
+                { val: 2048, label: '2048 (Mặc định)' },
+              ].map((opt) => (
                 <button
-                  key={pts}
+                  key={opt.val}
                   type="button"
-                  className={`btn btn-sm ${(settings.lines98Target || 250) === pts ? 'btn-orange' : 'btn-navy'}`}
-                  onClick={() => setSettings((s) => ({ ...s, lines98Target: pts }))}
+                  className={`btn btn-sm ${(settings.g2048Target || 2048) === opt.val ? 'btn-orange' : 'btn-navy'}`}
+                  onClick={() => setSettings((s) => ({ ...s, g2048Target: opt.val }))}
                 >
-                  {pts} điểm
+                  {opt.label}
                 </button>
               ))}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-              {[5, 6, 7].map((c) => (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {[
+                { size: 4, label: 'Lưới 4×4 (Chuẩn)' },
+                { size: 5, label: 'Lưới 5×5 (Mở rộng)' },
+              ].map((opt) => (
                 <button
-                  key={c}
+                  key={opt.size}
                   type="button"
-                  className={`btn btn-sm ${(settings.lines98Colors || 7) === c ? 'btn-cyan' : 'btn-navy'}`}
-                  onClick={() => setSettings((s) => ({ ...s, lines98Colors: c }))}
+                  className={`btn btn-sm ${(settings.g2048Grid || 4) === opt.size ? 'btn-cyan' : 'btn-navy'}`}
+                  onClick={() => setSettings((s) => ({ ...s, g2048Grid: opt.size }))}
                 >
-                  {c} màu bi {c === 7 ? '(Chuẩn)' : ''}
+                  {opt.label}
                 </button>
               ))}
             </div>
