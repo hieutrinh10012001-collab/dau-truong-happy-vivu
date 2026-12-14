@@ -400,17 +400,112 @@ export default function TetrisSprint({ targetLines = 15, onProgress, onComplete 
     };
   }, [spawnPiece, move, rotate, hardDrop, holdPiece, lockPiece]);
 
+  const gestureRef = useRef({
+    active: false,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    startTime: 0,
+    didMove: false,
+    didSoftDrop: false,
+  });
+
+  const handleBoardPointerDown = (e) => {
+    if (e.button && e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    gestureRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      startTime: performance.now(),
+      didMove: false,
+      didSoftDrop: false,
+    };
+  };
+
+  const handleBoardPointerMove = (e) => {
+    const g = gestureRef.current;
+    if (!g.active) return;
+
+    const stepX = 26;
+    const dx = e.clientX - g.lastX;
+    if (Math.abs(dx) >= stepX) {
+      const steps = Math.trunc(dx / stepX);
+      const dir = steps > 0 ? 1 : -1;
+      for (let i = 0; i < Math.abs(steps); i++) {
+        move(dir, 0);
+      }
+      g.lastX += steps * stepX;
+      g.didMove = true;
+    }
+
+    const stepY = 30;
+    const dy = e.clientY - g.lastY;
+    const totalDx = Math.abs(e.clientX - g.startX);
+    if (dy >= stepY && totalDx < 45) {
+      const dt = performance.now() - g.startTime;
+      // Only soft-drop on slower drags; reserve quick downward flicks for Hard Drop on pointerUp
+      if (dt > 130) {
+        if (!move(0, 1)) lockPiece();
+        g.lastY += stepY;
+        g.didMove = true;
+        g.didSoftDrop = true;
+      }
+    }
+  };
+
+  const handleBoardPointerUp = (e) => {
+    const g = gestureRef.current;
+    if (!g.active) return;
+    g.active = false;
+
+    const totalDx = e.clientX - g.startX;
+    const totalDy = e.clientY - g.startY;
+    const dt = performance.now() - g.startTime;
+
+    // Quick downward flick -> Hard Drop
+    if (totalDy >= 55 && Math.abs(totalDx) < 55 && dt < 280 && !g.didSoftDrop) {
+      hardDrop();
+      return;
+    }
+
+    // Swipe up -> Hold piece
+    if (totalDy <= -48 && Math.abs(totalDx) < 48 && dt < 320 && !g.didMove) {
+      holdPiece();
+      return;
+    }
+
+    // Clean tap -> Rotate piece
+    if (!g.didMove && Math.abs(totalDx) < 16 && Math.abs(totalDy) < 16 && dt < 300) {
+      rotate();
+    }
+  };
+
+  const handleBoardPointerCancel = () => {
+    gestureRef.current.active = false;
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {/* Main 10x20 Neon Canvas */}
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'nowrap', justifyContent: 'center', maxWidth: '100%' }}>
+        {/* Main 10x20 Neon Canvas with Direct Touch/Swipe Gestures */}
         <div
+          onPointerDown={handleBoardPointerDown}
+          onPointerMove={handleBoardPointerMove}
+          onPointerUp={handleBoardPointerUp}
+          onPointerCancel={handleBoardPointerCancel}
           style={{
             position: 'relative',
             borderRadius: 12,
             padding: 4,
             background: 'linear-gradient(180deg, rgba(56,189,248,0.45), rgba(255,107,26,0.45))',
             boxShadow: '0 0 32px rgba(56, 189, 248, 0.22)',
+            touchAction: 'none',
+            userSelect: 'none',
+            cursor: 'pointer',
           }}
         >
           <canvas
@@ -477,13 +572,20 @@ export default function TetrisSprint({ targetLines = 15, onProgress, onComplete 
           </div>
 
           <div
+            onPointerDown={(e) => {
+              e.preventDefault();
+              holdPiece();
+            }}
             style={{
               padding: '10px 8px',
               borderRadius: 12,
               background: 'rgba(7, 17, 38, 0.85)',
               border: '1px solid rgba(110, 155, 225, 0.24)',
               textAlign: 'center',
+              cursor: 'pointer',
+              touchAction: 'manipulation',
             }}
+            title="Chạm hoặc nhấn C để giữ khối"
           >
             <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: 6 }}>
               HOLD (C)
@@ -511,59 +613,20 @@ export default function TetrisSprint({ targetLines = 15, onProgress, onComplete 
         </div>
       </div>
 
-      {/* On-screen Arcade Touch / Click Controls */}
-      <div className="tetris-touch-pad" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button
-          type="button"
-          className="btn btn-navy btn-sm"
-          style={{ minWidth: 48, minHeight: 44, touchAction: 'manipulation' }}
-          onPointerDown={(e) => { e.preventDefault(); move(-1, 0); }}
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <button
-          type="button"
-          className="btn btn-navy btn-sm"
-          style={{ minWidth: 48, minHeight: 44, touchAction: 'manipulation' }}
-          onPointerDown={(e) => { e.preventDefault(); move(1, 0); }}
-        >
-          <ArrowRight size={18} />
-        </button>
-        <button
-          type="button"
-          className="btn btn-cyan btn-sm"
-          style={{ minHeight: 44, touchAction: 'manipulation' }}
-          onPointerDown={(e) => { e.preventDefault(); rotate(); }}
-        >
-          <RotateCw size={16} /> Xoay
-        </button>
-        <button
-          type="button"
-          className="btn btn-navy btn-sm"
-          style={{ minHeight: 44, touchAction: 'manipulation' }}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            if (!move(0, 1)) lockPiece();
-          }}
-        >
-          <ArrowDown size={18} /> Xuống
-        </button>
-        <button
-          type="button"
-          className="btn btn-orange btn-sm"
-          style={{ minHeight: 44, touchAction: 'manipulation' }}
-          onPointerDown={(e) => { e.preventDefault(); hardDrop(); }}
-        >
-          <ChevronsDown size={18} /> Thả cứng
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          style={{ minHeight: 44, touchAction: 'manipulation' }}
-          onPointerDown={(e) => { e.preventDefault(); holdPiece(); }}
-        >
-          <Repeat size={15} /> Hold
-        </button>
+      {/* Direct Touch Gesture Hint (replaces bulky on-screen keyboard) */}
+      <div
+        style={{
+          fontSize: '0.73rem',
+          color: '#ffb067',
+          background: 'rgba(8, 20, 44, 0.88)',
+          border: '1px solid rgba(255, 138, 61, 0.35)',
+          borderRadius: 999,
+          padding: '6px 14px',
+          textAlign: 'center',
+          lineHeight: 1.4,
+        }}
+      >
+        👆 <strong>Chạm:</strong> Xoay · <strong>Vuốt ←/→:</strong> Di chuyển · <strong>Vuốt ↓ nhanh:</strong> Thả cứng · <strong>Vuốt ↑:</strong> Hold
       </div>
     </div>
   );
